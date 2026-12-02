@@ -6,7 +6,7 @@ import { AlertBanner } from '../../components/AlertBanner';
 import { BackLink } from '../../components/BackLink';
 import { CallDetails, CallFacts, CallHeader, CallRecording, CallRequest, ModeSwitch, OutcomeCard, QuestionBox, SecretBox, TranscriptLog } from '../../components/CallDetail';
 import { Loading } from '../../components/Loading';
-import { OwnerControls } from '../../components/OwnerControls';
+import { useOwnerControls } from '../../components/OwnerControls';
 import { Screen } from '../../components/ui';
 import { useCall, useSettings } from '../../hooks';
 import { useSideNav } from '../../theme';
@@ -16,7 +16,6 @@ export default function CallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { call, error } = useCall(id);
   const { settings } = useSettings();
-  const workspace = useSideNav();
   if (!call)
     return (
       <Screen>
@@ -24,71 +23,98 @@ export default function CallScreen() {
         <Loading error={error} label="Loading call" />
       </Screen>
     );
+  // A live call that CallEnvoy placed has the owner panel with its audio; LiveCall stays mounted for all of it.
+  if (!call.finished && call.direction !== 'inbound') return <LiveCall call={call} callbackNumber={settings?.callback_number || null} />;
+  return <QuietCall call={call} />;
+}
 
-  const inbound = call.direction === 'inbound';
+/** A live call. The layout changes with the width (a workspace with a side panel from 1024 px), but this component
+ *  and the owner panel's state stay: a resize or a turned tablet must not close the call's audio. */
+function LiveCall({ call, callbackNumber }: { call: Call; callbackNumber: string | null }) {
+  const workspace = useSideNav();
+  const controls = useOwnerControls(call, callbackNumber);
   // A request about a protected detail goes to the top of the page: only the user can answer it, here.
   const requests = call.open_questions.filter((q) => q.kind).map((q) => <SecretBox key={q.id} callId={call.id} q={q} />);
   const questions = call.open_questions.filter((q) => !q.kind).map((q) => <QuestionBox key={q.id} callId={call.id} q={q} />);
-  const controls = <OwnerControls call={call} callbackNumber={settings?.callback_number || null} />;
-
   // Wide screens: the call in the middle, what the user does and the facts in a panel at the right.
   if (workspace)
     return (
       <Workspace
         side={
-          inbound ? (
+          <>
+            {controls}
+            <ModeSwitch call={call} />
             <CallDetails call={call} />
-          ) : call.finished ? (
-            <>
-              <CallDetails call={call} />
-              <CallFacts call={call} />
-            </>
-          ) : (
-            <>
-              {controls}
-              <ModeSwitch call={call} />
-              <CallDetails call={call} />
-            </>
-          )
+          </>
         }
       >
         <BackLink />
         {requests}
         {questions}
         <CallHeader call={call} />
-        {inbound ? null : call.finished ? (
-          <>
-            <OutcomeCard call={call} />
-            <CallRecording call={call} />
-          </>
-        ) : (
-          <TranscriptLog call={call} />
-        )}
+        <TranscriptLog call={call} />
       </Workspace>
     );
-
-  if (call.finished)
-    return (
-      <Screen>
-        <BackLink />
-        <CallHeader call={call} />
-        {!inbound && (
-          <>
-            <OutcomeCard call={call} />
-            <CallRecording call={call} />
-            <CallFacts call={call} />
-            <CallRequest call={call} />
-          </>
-        )}
-      </Screen>
-    );
-
   return (
     <Screen>
       <BackLink />
       {requests}
       <CallHeader call={call} />
-      {!inbound && <LiveColumns call={call} side={<>{questions}{controls}<ModeSwitch call={call} /></>} />}
+      <LiveColumns
+        call={call}
+        side={
+          <>
+            {questions}
+            {controls}
+            <ModeSwitch call={call} />
+          </>
+        }
+      />
+    </Screen>
+  );
+}
+
+/** A finished call, or a call a business made to the user's number (forwarded to their phone: no transcript). */
+function QuietCall({ call }: { call: Call }) {
+  const workspace = useSideNav();
+  const inbound = call.direction === 'inbound';
+  if (workspace)
+    return (
+      <Workspace
+        side={
+          inbound ? (
+            <CallDetails call={call} />
+          ) : (
+            <>
+              <CallDetails call={call} />
+              <CallFacts call={call} />
+              <CallRequest call={call} />
+            </>
+          )
+        }
+      >
+        <BackLink />
+        <CallHeader call={call} />
+        {inbound ? null : (
+          <>
+            <OutcomeCard call={call} />
+            <CallRecording call={call} />
+          </>
+        )}
+      </Workspace>
+    );
+  return (
+    <Screen>
+      <BackLink />
+      <CallHeader call={call} />
+      {!inbound && (
+        <>
+          <OutcomeCard call={call} />
+          <CallRecording call={call} />
+          <CallFacts call={call} />
+          <CallRequest call={call} />
+        </>
+      )}
     </Screen>
   );
 }

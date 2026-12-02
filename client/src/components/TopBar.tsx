@@ -127,20 +127,15 @@ function SideNav() {
   );
 }
 
-/** The console's frame: navigation, then the page. */
+/** The console's frame: navigation, then the page. The page keeps its place in the tree at every width, so a
+ *  resize or a turned tablet does not remount it (a remount would close a live call's audio). */
 export function Shell({ children }: { children: ReactNode }) {
-  if (useSideNav())
-    return (
-      <View className="flex-1 flex-row">
-        <SideNav />
-        <View className="min-w-0 flex-1">{children}</View>
-      </View>
-    );
+  const side = useSideNav();
   return (
-    <>
-      <TopBar />
-      <View className="flex-1">{children}</View>
-    </>
+    <View className="flex-1 lg:flex-row">
+      {side ? <SideNav /> : <TopBar />}
+      <View className="min-w-0 flex-1">{children}</View>
+    </View>
   );
 }
 

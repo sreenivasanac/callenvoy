@@ -12,7 +12,10 @@ import { AudioMeter, Button, cx, MicBlocked, Note, Sheet, T } from './ui';
 type Link = 'off' | 'connecting' | 'open' | 'failed';
 const RECONNECT_TRIES = 3; // the server waits 5 s (OWNER_DROP_GRACE_SECONDS) before it hands back
 
-export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNumber: string | null }) {
+/** The owner panel of a live call, as a hook that returns the panel. Its state and the audio link belong to the
+ *  component that calls it, so the panel can move in the layout (beside the transcript, above it) without the
+ *  call's audio being closed. Call it from a component that stays mounted for the whole call. */
+export function useOwnerControls(call: Call, callbackNumber: string | null): ReactNode {
   const now = useNow();
   const { acknowledged, acknowledge } = useCalls();
   const { settings } = useSettings();

@@ -13,7 +13,7 @@ shot() { "$CHROME" --headless=new --disable-gpu --hide-scrollbars --disable-smoo
     --force-device-scale-factor="$3" --window-size="$2" --virtual-time-budget=6000 --screenshot="$1" "$BASE$4" >/dev/null 2>&1; }
 [ "$AS" = none ] || shot "$PROFILE/signin.png" 800,600 1 "/__mock/signin?as=$AS"
 if [ "$W" -lt 500 ]; then
-  ENC=$(printf '%s' "$PAGE" | sed 's/?/%3F/g; s/&/%26/g')
+  ENC=$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$PAGE") # the whole page address as one value
   shot "$OUT" "500,$H" 2 "/__mock/frame?path=$ENC&w=$W&h=$H"
   sips -c $((H * 2)) $((W * 2)) "$OUT" >/dev/null
 else
