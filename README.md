@@ -185,6 +185,8 @@ uv run uvicorn callenvoy.main:app --host 127.0.0.1 --port 3021
 
 Real calls need a public https address for Twilio's webhooks. Console development without the server: `pnpm --dir client run build`, then `pnpm --dir client run mock`. The mock serves the built console with sample data at `http://localhost:3020/`; open `/__mock/signin` to sign in.
 
+The console is an Expo web app styled with Tailwind classes through NativeWind. Its design system is in [DESIGN.md](DESIGN.md): the tokens, the type roles, the components, and what the product never does. `client/dev/shot.sh` takes a screenshot of any page from the mock, at any width, in light or dark.
+
 Web push keys: `uv run python -m callenvoy.push --make-keys`. Voice samples (a few cents of Fish and OpenAI credit): `uv run python -m callenvoy.make_voice_samples`.
 
 ### Sign-in, keys and users

@@ -1,13 +1,13 @@
 // Console sign-in by a one-time email link (plan round 2, B1; round 3 B1). The session is an HttpOnly cookie.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useNow, useSession } from '../hooks';
-import { space } from '../theme';
 import { loadLocal, saveLocal } from '../platform/storage';
 import { AFTER_SIGNIN } from './Connect';
-import { Button, CopyBlock, Gate, Note, Stack, T, TextField, TextLink, text } from './ui';
+import { Brand } from './TopBar';
+import { Button, CopyBlock, Gate, InlineLink, Note, Stack, T, TextField } from './ui';
 
 const RESEND_SECONDS = 30;
 const SIGNIN_COMMAND = 'uv run python -m callenvoy.signin';
@@ -67,6 +67,7 @@ export function SignInForm({ fieldId }: { fieldId: string }) {
           kind="secondary"
           busy={busy}
           disabled={wait > 0}
+          full
           onPress={send}
         />
         <Button label="Use another address" kind="link" onPress={() => setChecking(false)} />
@@ -89,12 +90,13 @@ export function SignInForm({ fieldId }: { fieldId: string }) {
       />
       <Button label={busy ? 'Sending...' : wait ? `Send sign-in link (${wait} s)` : 'Send sign-in link'} busy={busy} disabled={wait > 0} onPress={send} full />
       {me?.signups_open ? <T v="fine">New here? The same link makes your account.</T> : null}
-      <View style={s.legal}>
-        <T v="fine">By signing in you agree to the</T>
-        <TextLink label="terms" onPress={() => router.push('/terms')} />
-        <T v="fine">and the</T>
-        <TextLink label="privacy page" onPress={() => router.push('/privacy')} />
-      </View>
+      {/* One sentence with two links in it; it wraps as words on a phone. */}
+      <T v="fine">
+        By signing in you agree to the{' '}
+        <InlineLink href="/terms" onPress={() => router.push('/terms')}>terms</InlineLink> and the{' '}
+        <InlineLink href="/privacy" onPress={() => router.push('/privacy')}>privacy page</InlineLink>
+        .
+      </T>
     </Stack>
   );
 }
@@ -132,25 +134,21 @@ export function SignInLink({ token }: { token: string | undefined }) {
 
   return (
     <Gate>
-      <Text style={text.brand}>CallEnvoy</Text>
+      <Brand />
       {bad ? (
         <>
           <T v="h1">This link does not work</T>
           <T v="muted">A sign-in link works once, for 15 minutes. This one was used, has expired, or is incomplete.</T>
-          <Button label="Send a new link" onPress={() => router.replace('/')} />
+          <Button label="Send a new link" full onPress={() => router.replace('/')} />
         </>
       ) : (
         <>
           <T v="h1">Sign in to CallEnvoy</T>
           <T v="muted">Press the button to sign in on this browser. You stay signed in for 30 days.</T>
           {error ? <Note kind="errsum">{error}</Note> : null}
-          <Button label={busy ? 'Signing in...' : 'Sign in to CallEnvoy'} busy={busy} onPress={signIn} />
+          <Button label={busy ? 'Signing in...' : 'Sign in to CallEnvoy'} busy={busy} full onPress={signIn} />
         </>
       )}
     </Gate>
   );
 }
-
-const s = StyleSheet.create({
-  legal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs },
-});

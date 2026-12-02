@@ -1,49 +1,37 @@
 // The call as a phone line with five stops. Used on the call page, on live call cards and on the product page.
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { STEPS, type Tone } from '../format';
-import { border, color, font, radius, space, useWide } from '../theme';
+import { cx } from './ui';
 
 const SHORT_STEPS = ['Dialing', 'Menu', 'Hold', 'Talking', 'Ended']; // phone widths
-const TONE_COLOR: Partial<Record<Tone, string>> = { info: color.info, hold: color.warn, ok: color.ok, alert: color.brand };
+// The current stop takes the colour of the call's state.
+const NOW: Partial<Record<Tone, string>> = { info: 'border-info bg-info', hold: 'border-hold bg-hold', ok: 'border-live bg-live', alert: 'border-attn bg-attn' };
 
 /** The call as a phone line with five stops (Dialing, In menu, On hold, Talking, Ended): stops behind are
  *  filled, the current one is larger and takes the colour of the call's state, the ones ahead are empty.
  *  `at` is the index of the current stop (STEPS.length: the call has ended). */
 export function CallLine({ at, tone = 'info', short }: { at: number; tone?: Tone; short?: boolean }) {
-  const wide = useWide() && !short; // `short`: one-word labels also on wide screens (a narrow card)
-  const now = TONE_COLOR[tone] ?? color.info;
   return (
-    <View style={s.track} role="list" aria-label="Call progress">
+    <View className="flex-row" role="list" aria-label="Call progress">
       {STEPS.map((label, i) => {
         const done = i < at;
         const here = i === at;
+        const wire = (on: boolean, none: boolean) => <View className={cx('h-0.5 flex-1', none ? 'bg-transparent' : on ? 'bg-ink' : 'bg-line')} />;
         return (
-          <View key={label} role="listitem" aria-current={here ? 'step' : undefined} style={s.stop}>
-            <View style={s.rail}>
-              <View style={[s.wire, i === 0 && s.wireNone, (done || here) && s.wireDone]} />
-              <View style={[s.knob, done && s.knobDone, here && [s.knobNow, { backgroundColor: now, borderColor: now }]]} />
-              <View style={[s.wire, i === STEPS.length - 1 && s.wireNone, done && s.wireDone]} />
+          <View key={label} role="listitem" aria-current={here ? 'step' : undefined} className="flex-1 items-center gap-1.5">
+            <View className="h-4 flex-row items-center self-stretch">
+              {wire(done || here, i === 0)}
+              <View className={cx('flex-none rounded-full border-2', here ? cx('size-4', NOW[tone] ?? NOW.info) : done ? 'size-2.5 border-ink bg-ink' : 'size-2.5 border-edge bg-surface')} />
+              {wire(done, i === STEPS.length - 1)}
             </View>
-            <Text style={[s.stopText, !wide && s.stopTextNarrow, done && s.stopTextDone, here && s.stopTextNow]}>{wide ? label : SHORT_STEPS[i]}</Text>
+            {/* One-word labels on phones, and with `short` (a narrow card) on every width. */}
+            <Text className={cx('text-center font-body text-caption', !short && 'md:text-small', here ? 'font-semibold text-ink' : done ? 'text-ink-soft' : 'text-ink-muted')}>
+              <Text className={short ? undefined : 'md:hidden'}>{SHORT_STEPS[i]}</Text>
+              {short ? null : <Text className="hidden md:inline">{label}</Text>}
+            </Text>
           </View>
         );
       })}
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  track: { flexDirection: 'row', marginTop: space.s },
-  stop: { flex: 1, alignItems: 'center', gap: space.s },
-  rail: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', height: space.xl },
-  wire: { flex: 1, height: border.outline, backgroundColor: color.line },
-  wireDone: { backgroundColor: color.fg },
-  wireNone: { backgroundColor: 'transparent' },
-  knob: { width: space.m, height: space.m, borderRadius: radius.pill, borderWidth: border.outline, borderColor: color.edge, backgroundColor: color.card },
-  knobDone: { backgroundColor: color.fg, borderColor: color.fg },
-  knobNow: { width: space.xl, height: space.xl },
-  stopText: { color: color.muted, fontSize: font.size.s, textAlign: 'center' },
-  stopTextNarrow: { fontSize: font.size.xs },
-  stopTextDone: { color: color.soft },
-  stopTextNow: { color: color.fg, fontWeight: font.weight.bold },
-});

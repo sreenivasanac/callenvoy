@@ -1,10 +1,11 @@
+import '../global.css'; // Tailwind tokens and classes (NativeWind)
 import { router, Slot, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Call } from '../api';
 import { Loading } from '../components/Loading';
 import { Landing } from '../components/Landing';
-import { TopBar } from '../components/TopBar';
+import { Shell } from '../components/TopBar';
 import { Button, Gate, Sheet, T } from '../components/ui';
 import {
   CallsContext,
@@ -18,10 +19,7 @@ import {
 } from '../hooks';
 import { closeNotification, setupAlerts, showNotification, startRing } from '../platform/alerts';
 import { installAnalytics } from '../platform/analytics';
-import { installTheme } from '../platform/head';
-import { color, themeCss } from '../theme';
 
-installTheme(themeCss()); // before the first render: every colour in the styles is a CSS variable
 installAnalytics(); // anonymous visit counts on the operator's own host only
 
 const PUBLIC = ['/examples', '/privacy', '/terms'];
@@ -32,7 +30,7 @@ export default function RootLayout() {
   const { me } = session;
   return (
     <SessionContext.Provider value={session}>
-      <View style={s.root}>
+      <View className="flex-1 bg-page">
         {path === '/signin' || path === '/connect' || PUBLIC.includes(path) ? (
           <Slot /> // pages that show signed in or not: the emailed link, an agent's sign-in, the public pages
         ) : !me ? (
@@ -63,10 +61,9 @@ function Console() {
     <SettingsContext.Provider value={settings}>
       <CallsContext.Provider value={calls}>
         <LeaveGuardContext.Provider value={{ guarded, setGuarded, go }}>
-          <TopBar />
-          <View style={s.fill}>
+          <Shell>
             <Slot />
-          </View>
+          </Shell>
           <Sheet title="Leave this call?" visible={leaveTo != null} onClose={() => setLeaveTo(null)}>
             <T v="soft">You have the call. If you leave this page, the call goes back to the AI.</T>
             <Button
@@ -118,8 +115,3 @@ function useAlerts(calls: Call[] | null, acknowledged: Set<string>, sound: boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, notify, showBusiness]);
 }
-
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.bg },
-  fill: { flex: 1 },
-});

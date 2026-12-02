@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type PressableStateCallbackType } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { Voice } from '../api';
 import { playUrl } from '../platform/audio';
-import { border, color, font, radius, space } from '../theme';
-import { Button, Field } from './ui';
+import { Button, cx, Field } from './ui';
 
 /** Radio list of the voices, with a Play sample button per voice. */
 export function VoicePicker({ label, voices, value, onChange, help }: { label: string; voices: Voice[]; value: string; onChange: (v: string) => void; help?: string }) {
@@ -24,24 +23,24 @@ export function VoicePicker({ label, voices, value, onChange, help }: { label: s
 
   return (
     <Field label={label} help={help}>
-      <View role="radiogroup" aria-label={label} style={s.list}>
+      <View role="radiogroup" aria-label={label} className="gap-2">
         {groups.map(([group, list]) =>
           list.length ? (
-            <View key={group}>
-              <Text style={s.group}>{group}</Text>
+            <View key={group} className="gap-1">
+              <Text className="py-1 font-body text-small font-semibold text-ink-muted">{group}</Text>
               {list.map((v) => {
                 const on = v.name === value;
                 const desc = [v.name, v.gender, /indian/i.test(v.accent) ? null : v.accent, v.style].filter(Boolean).join(' · ');
                 return (
-                  <View key={v.name} style={s.row}>
+                  <View key={v.name} className="flex-row items-center gap-2">
                     <Pressable
                       role="radio"
                       aria-checked={on}
                       onPress={() => onChange(v.name)}
-                      style={(st: PressableStateCallbackType & { hovered?: boolean }) => [s.choice, on && s.on, !on && st.hovered && s.hover]}
+                      className={cx('min-h-11 flex-1 flex-row items-center gap-2.5 rounded-control border px-3 py-2', on ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-edge')}
                     >
-                      <View style={[s.radio, on && s.radioOn]} aria-hidden />
-                      <Text style={[s.text, on && s.textOn]}>
+                      <View className={cx('size-3.5 flex-none rounded-full border-2', on ? 'border-accent bg-accent' : 'border-ink-muted')} aria-hidden />
+                      <Text className={cx('flex-1 font-body text-small', on ? 'font-semibold text-accent-ink' : 'text-ink-soft')}>
                         {desc}
                         {v.default ? ' (default)' : ''}
                       </Text>
@@ -63,27 +62,3 @@ export function VoicePicker({ label, voices, value, onChange, help }: { label: s
     </Field>
   );
 }
-
-const s = StyleSheet.create({
-  list: { gap: space.sm },
-  group: { color: color.muted, fontSize: font.size.s, fontWeight: font.weight.bold, marginVertical: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.xs },
-  choice: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.m,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.ml,
-    borderRadius: radius.m,
-    borderWidth: border.thin,
-    borderColor: color.line,
-    backgroundColor: color.card,
-  },
-  on: { backgroundColor: color.selected, borderColor: color.brand },
-  hover: { borderColor: color.edge },
-  radio: { width: space.l, height: space.l, borderRadius: radius.pill, borderWidth: border.outline, borderColor: color.muted },
-  radioOn: { borderColor: color.brand, backgroundColor: color.brand },
-  text: { flex: 1, color: color.soft, fontSize: font.size.base },
-  textOn: { color: color.onSelected, fontWeight: font.weight.semi },
-});

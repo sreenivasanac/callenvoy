@@ -1,12 +1,11 @@
 // Agents page (round 2, B3): API keys, how to add CallEnvoy to an agent, connection check, what the agent can do.
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { api, type ApiKey } from '../api';
 import { installPrompt, setup, signInSetup, type Client, type SignInClient } from '../agentSetup';
 import { ago, when } from '../format';
-import { border, color, font, radius, space } from '../theme';
 import { Loading } from './Loading';
-import { Button, Card, Chips, CopyBlock, Disclosure, Note, Pill, Sheet, Stack, Steps, T, TextField, text } from './ui';
+import { Button, Chips, CopyBlock, Disclosure, Note, Pill, Section, Sheet, Steps, T, TextField } from './ui';
 
 const NAME_MAX = 40;
 const MAX_KEYS = 20;
@@ -105,62 +104,56 @@ export function KeysCard({ keys, error, reload, setKeys, onCreated, fresh, check
   const full = (keys?.length ?? 0) >= MAX_KEYS;
 
   return (
-    <Card label="API keys">
-      <Stack>
-        <View style={s.head}>
-          <View style={s.fill}>
-            <T v="h2">Agent keys</T>
-            <T v="muted">For agents that cannot sign in through the browser. Each agent gets its own key. A key works for agents only; it does not open this console.</T>
-          </View>
-          {!adding && keys ? <Button label="New key" disabled={full} onPress={() => setAdding(true)} /> : null}
-        </View>
-        {full && <T v="fine">{`At most ${MAX_KEYS} keys. Delete one to add another.`}</T>}
-        {adding && (
-          <NewKey
-            onCancel={() => setAdding(false)}
-            onCreated={(k) => {
-              setAdding(false);
-              onCreated(k);
-              void reload();
-            }}
-          />
-        )}
-        {fresh && <FreshKeyPanel fresh={fresh} check={check} onDone={() => onCreated(null)} />}
-        {rowError && <Note kind="errsum">{rowError}</Note>}
-        {!keys ? (
-          <Loading error={error} retry={reload} label="Loading keys" />
-        ) : keys.length === 0 ? (
-          <T v="muted">No keys yet. Create one for each agent you use.</T>
-        ) : (
-          <View role="list">
-            {keys.map((k) => (
-              <View key={k.id} role="listitem" style={s.row}>
-                <View style={s.keyText}>
-                  <Text style={s.name} numberOfLines={1}>
-                    {k.name}
-                  </Text>
-                  <Text style={text.mono}>{k.prefix}…</Text>
-                  <Text style={text.fine}>{`Created ${when(k.created_at)}. ${k.last_used_at ? `Last used ${ago(k.last_used_at)}.` : 'Never used.'}`}</Text>
-                </View>
-                <View>
-                  <Pill label={k.disabled ? 'Disabled' : 'Active'} tone={k.disabled ? 'neutral' : 'ok'} />
-                </View>
-                <View style={s.actions}>
-                  <Button
-                    label={k.disabled ? 'Enable' : 'Disable'}
-                    a11yLabel={`${k.disabled ? 'Enable' : 'Disable'} the key ${k.name}`}
-                    kind="secondary"
-                    size="small"
-                    busy={busy === k.id}
-                    onPress={() => act(k.id, () => api.updateKey(k.id, { disabled: !k.disabled }))}
-                  />
-                  <Button label="Delete" a11yLabel={`Delete the key ${k.name}`} kind="outline" size="small" disabled={busy === k.id} onPress={() => setDeleting(k)} />
-                </View>
+    <Section title="Agent keys" label="API keys" right={!adding && keys ? <Button label="New key" size="small" disabled={full} onPress={() => setAdding(true)} /> : null}>
+      <T v="muted" className="max-w-read">
+        For agents that cannot sign in through the browser. Each agent gets its own key. A key works for agents only; it does not open this console.
+      </T>
+      {full && <T v="fine">{`At most ${MAX_KEYS} keys. Delete one to add another.`}</T>}
+      {adding && (
+        <NewKey
+          onCancel={() => setAdding(false)}
+          onCreated={(k) => {
+            setAdding(false);
+            onCreated(k);
+            void reload();
+          }}
+        />
+      )}
+      {fresh && <FreshKeyPanel fresh={fresh} check={check} onDone={() => onCreated(null)} />}
+      {rowError && <Note kind="errsum">{rowError}</Note>}
+      {!keys ? (
+        <Loading error={error} retry={reload} label="Loading keys" />
+      ) : keys.length === 0 ? (
+        <T v="muted">No keys yet. Create one for each agent you use.</T>
+      ) : (
+        <View role="list">
+          {keys.map((k) => (
+            <View key={k.id} role="listitem" className="flex-row flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3">
+              <View className="min-w-48 flex-1 gap-0.5">
+                <T v="body" className="font-semibold" numberOfLines={1}>
+                  {k.name}
+                </T>
+                <T v="mono">{k.prefix}…</T>
+                <T v="fine">{`Created ${when(k.created_at)}. ${k.last_used_at ? `Last used ${ago(k.last_used_at)}.` : 'Never used.'}`}</T>
               </View>
-            ))}
-          </View>
-        )}
-      </Stack>
+              <View>
+                <Pill label={k.disabled ? 'Disabled' : 'Active'} tone={k.disabled ? 'neutral' : 'ok'} />
+              </View>
+              <View className={ACTIONS}>
+                <Button
+                  label={k.disabled ? 'Enable' : 'Disable'}
+                  a11yLabel={`${k.disabled ? 'Enable' : 'Disable'} the key ${k.name}`}
+                  kind="secondary"
+                  size="small"
+                  busy={busy === k.id}
+                  onPress={() => act(k.id, () => api.updateKey(k.id, { disabled: !k.disabled }))}
+                />
+                <Button label="Delete" a11yLabel={`Delete the key ${k.name}`} kind="outline" size="small" disabled={busy === k.id} onPress={() => setDeleting(k)} />
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
       <Sheet title={`Delete "${deleting?.name ?? ''}"?`} visible={!!deleting} onClose={() => setDeleting(null)}>
         <T v="soft">Agents that use this key stop working at once.</T>
         <Button
@@ -176,9 +169,12 @@ export function KeysCard({ keys, error, reload, setKeys, onCreated, fresh, check
         />
         <Button label="Keep the key" kind="secondary" full onPress={() => setDeleting(null)} />
       </Sheet>
-    </Card>
+    </Section>
   );
 }
+
+// A row of buttons that wraps.
+const ACTIONS = 'flex-row flex-wrap items-center gap-2';
 
 function NewKey({ onCancel, onCreated }: { onCancel: () => void; onCreated: (k: FreshKey) => void }) {
   const [name, setName] = useState('');
@@ -198,14 +194,14 @@ function NewKey({ onCancel, onCreated }: { onCancel: () => void; onCreated: (k: 
     }
   };
   return (
-    <View style={s.panel}>
+    <View className="max-w-read gap-3 rounded-box bg-sunken p-3.5">
       <TextField label="Key name" value={name} onChangeText={setName} maxLength={NAME_MAX} error={error} autoFocus onSubmitEditing={create} help={`The agent that uses this key. At most ${NAME_MAX} characters (${name.length}/${NAME_MAX}).`} />
-      <View style={s.actions} role="group" aria-label="Suggested names">
+      <View className={ACTIONS} role="group" aria-label="Suggested names">
         {SUGGESTIONS.map((x) => (
-          <Button key={x} label={x} a11yLabel={`Name it ${x}`} kind="secondary" size="small" pressed={name === x} onPress={() => setName(x)} />
+          <Button key={x} label={x} a11yLabel={`Name it ${x}`} kind="outline" size="small" pressed={name === x} onPress={() => setName(x)} />
         ))}
       </View>
-      <View style={s.actions}>
+      <View className={ACTIONS}>
         <Button label={busy ? 'Creating...' : 'Create key'} busy={busy} onPress={create} />
         <Button label="Cancel" kind="link" onPress={onCancel} />
       </View>
@@ -217,17 +213,17 @@ function FreshKeyPanel({ fresh, check, onDone }: { fresh: FreshKey; check: Retur
   return (
     <Note kind="saved" title="Copy this key now. It is not shown again.">
       <CopyBlock code={fresh.key} name={`the key ${fresh.name}`} />
-      <Text style={text.base}>The set-up steps below are filled in with this key.</Text>
+      <T v="base">The set-up steps below are filled in with this key.</T>
       <View role="status">
         {check.state === 'connected' ? (
-          <Text style={[text.base, s.bold]}>{`Connected: ${fresh.name} used the key just now.`}</Text>
+          <T v="base" className="font-semibold">{`Connected: ${fresh.name} used the key just now.`}</T>
         ) : check.state === 'waiting' ? (
-          <Text style={text.base}>Waiting for an agent to use the key...</Text>
+          <T v="base">Waiting for an agent to use the key...</T>
         ) : (
-          <Text style={text.base}>No agent has used the key yet.</Text>
+          <T v="base">No agent has used the key yet.</T>
         )}
       </View>
-      <View style={s.actions}>
+      <View className={ACTIONS}>
         {check.state === 'timeout' && <Button label="Check again" kind="secondary" size="small" onPress={check.again} />}
         <Button label="I saved the key" kind="secondary" size="small" onPress={onDone} />
       </View>
@@ -249,28 +245,29 @@ export function SetupCard({ url, fresh }: { url: string; fresh: FreshKey | null 
   const c = setup(url, key)[client];
   const name = CLIENTS.find(([v]) => v === client)![1];
   return (
-    <Card label="Set up an agent with a key">
-      <Stack>
-        <View>
-          <T v="h2">Set up an agent with a key</T>
-          <T v="muted">The same server, with a key in place of the browser sign-in.</T>
-        </View>
-        {!fresh && <Note kind="hint">Create a key above to fill this in. Until then the steps show YOUR_KEY.</Note>}
-        <View>
-          <Text style={text.label}>MCP address</Text>
-          <CopyBlock code={url} name="MCP address" />
-        </View>
-        <Chips label="Agent" value={client} options={CLIENTS} onChange={setClient} />
-        <View style={s.client}>
-          <Text style={[text.m, s.soft]}>{c.help}</Text>
-          <CopyBlock code={c.code} name={`${name} set-up`} />
-          {c.warn ? <Note kind="warn">{c.warn}</Note> : null}
-        </View>
-        <Text style={text.subhead}>Let the agent set it up</Text>
-        <T v="soft">Paste this into the agent. It adds the server, checks the connection and asks for your first call.</T>
-        <CopyBlock code={installPrompt(url, key)} name="install prompt" />
-      </Stack>
-    </Card>
+    <Section title="Set up an agent with a key">
+      <T v="muted">The same server, with a key in place of the browser sign-in.</T>
+      {!fresh && <Note kind="hint">Create a key above to fill this in. Until then the steps show YOUR_KEY.</Note>}
+      <View className="gap-1">
+        <T v="label">MCP address</T>
+        <CopyBlock code={url} name="MCP address" />
+      </View>
+      <Chips label="Agent" value={client} options={CLIENTS} onChange={setClient} />
+      <View className="gap-2">
+        <T v="base" className="text-ink-soft">
+          {c.help}
+        </T>
+        <CopyBlock code={c.code} name={`${name} set-up`} />
+        {c.warn ? <Note kind="warn">{c.warn}</Note> : null}
+      </View>
+      <View className="gap-2 pt-2">
+        <T v="subhead">Let the agent set it up</T>
+        <T v="soft" className="max-w-read">
+          Paste this into the agent. It adds the server, checks the connection and asks for your first call.
+        </T>
+        <CopyBlock code={installPrompt(url, key)} name="install prompt" wrap />
+      </View>
+    </Section>
   );
 }
 
@@ -288,25 +285,17 @@ export function SignInCard({ url }: { url: string }) {
   const c = signInSetup(url)[client];
   const name = SIGNIN_CLIENTS.find(([v]) => v === client)![1];
   return (
-    <Card label="Sign in from your agent">
-      <Stack>
-        <View>
-          <View style={s.titleRow}>
-            <T v="h2" style={s.noMargin}>
-              Sign in from your agent
-            </T>
-            <Pill label="No key to copy" tone="done" />
-          </View>
-          <T v="muted">Give your agent the address. It opens your browser, and you allow it here. Then ask it to make a call.</T>
-        </View>
-        <Chips label="Agent" value={client} options={SIGNIN_CLIENTS} onChange={setClient} />
-        <View style={s.client}>
-          <CopyBlock code={c.code} name={`${name} set-up`} />
-          <Steps items={c.steps} />
-        </View>
-        <T v="fine">The agent then shows in the key list below with its name. Disable or delete it there to cut it off.</T>
-      </Stack>
-    </Card>
+    <Section title="Sign in from your agent" right={<T v="fine">No key to copy</T>}>
+      <T v="muted" className="max-w-read">
+        Give your agent the address. It opens your browser, and you allow it here. Then ask it to make a call.
+      </T>
+      <Chips label="Agent" value={client} options={SIGNIN_CLIENTS} onChange={setClient} />
+      <View className="gap-2">
+        <CopyBlock code={c.code} name={`${name} set-up`} />
+        <Steps items={c.steps} />
+      </View>
+      <T v="fine">The agent then shows in the key list below with its name. Disable or delete it there to cut it off.</T>
+    </Section>
   );
 }
 
@@ -333,42 +322,31 @@ const EXAMPLES = [
 
 export function ToolsCard() {
   return (
-    <Card label="What the agent can do">
+    <Section label="What the agent can do">
       <Disclosure title="What the agent can do">
-        <Stack gap={space.sm}>
-          {TOOLS.map(([n, d]) => (
-            <Text key={n} style={text.base}>
-              <Text style={text.mono}>callenvoy_{n}</Text>
-              {'  '}
-              <Text style={s.soft}>{d}</Text>
-            </Text>
-          ))}
-          <Text style={[text.base, s.soft]}>
+        <View className="gap-4 pt-1">
+          <View role="list">
+            {TOOLS.map(([n, d]) => (
+              // The tool's name in mono, then what it does (below the name on phones).
+              <View key={n} role="listitem" className="gap-x-4 border-t border-line py-2 md:flex-row">
+                <Text className="font-mono text-caption text-ink md:w-60 md:pt-0.5">callenvoy_{n}</Text>
+                <Text className="font-body text-small text-ink-soft md:flex-1">{d}</Text>
+              </View>
+            ))}
+          </View>
+          <T v="base" className="max-w-read text-ink-soft">
             If you have not saved how calls are handled, the agent asks before it dials: the AI does the whole call, or it brings you on when a person answers.
-          </Text>
-          <Text style={text.subhead}>Things to say to the agent</Text>
-          {EXAMPLES.map((e) => (
-            <Text key={e} style={[text.base, s.soft]}>
-              “{e}”
-            </Text>
-          ))}
-        </Stack>
+          </T>
+          <View className="max-w-read gap-2">
+            <T v="subhead">Things to say to the agent</T>
+            {EXAMPLES.map((e) => (
+              <T key={e} v="base" className="text-ink-soft">
+                “{e}”
+              </T>
+            ))}
+          </View>
+        </View>
       </Disclosure>
-    </Card>
+    </Section>
   );
 }
-
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.ml },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.ml, rowGap: space.sm, paddingVertical: space.ml, borderTopWidth: border.thin, borderTopColor: color.line },
-  keyText: { flexGrow: 1, flexShrink: 1, flexBasis: space.x5 * 4, gap: space.xxs },
-  name: { color: color.fg, fontSize: font.size.body, fontWeight: font.weight.semi },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  panel: { gap: space.ml, backgroundColor: color.card2, borderRadius: radius.l, padding: space.l },
-  client: { gap: space.sm },
-  soft: { color: color.soft },
-  bold: { fontWeight: font.weight.bold },
-  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.ml, marginBottom: space.sm },
-  noMargin: { marginBottom: 0 },
-});

@@ -1,18 +1,17 @@
 // Settings page: profile, caller ID, call defaults, voice, alerts, account (plan sections 4a, 22; round 2 B6).
 // Server settings are saved together from a bar that shows while there are unsaved changes.
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, ApiError, type Config, type Mode, type ProfileField, type Settings } from '../api';
 import { phone, sentence, toE164 } from '../format';
 import { useCallerId, useSettings } from '../hooks';
 import { scrollToId } from '../platform/scroll';
-import { border, color, font, maxContent, space } from '../theme';
-import { AccountCard } from './Account';
+import { Account } from './Account';
 import { CallOptions, checkNumbers, MODE_OPTIONS, type Options } from './CallOptions';
 import { AudioCheck, DeviceAlerts } from './DeviceAlerts';
-import { ProviderKeysCard } from './Providers';
-import { ProtectedDetailsCard } from './Secrets';
-import { Button, Card, Cell, Choices, Disclosure, Note, Pill, Row, Screen, Segmented, Stack, StatusLine, SwitchRow, T, TextField, TextLink, text } from './ui';
+import { ProviderKeys } from './Providers';
+import { ProtectedDetails } from './Secrets';
+import { Button, Cell, Choices, Disclosure, Note, PageHead, Pill, Row, Screen, Section, Segmented, StatusLine, SwitchRow, T, TextField, TextLink } from './ui';
 import { VoicePicker } from './VoicePicker';
 
 type TextKey = ProfileField | 'name' | 'details' | 'timezone';
@@ -144,25 +143,24 @@ export function SettingsForm({ config, settings, focus }: { config: Config; sett
     setErrors({});
   };
   const l = config.limits;
+  // The bar under the page: it shows while there is something to save, and for a moment after a save.
   const bar =
     dirty || busy || saved ? (
-      <View style={s.bar}>
-        <View style={s.barInner}>
-          <View style={s.barText}>
+      <View className="border-t border-line bg-surface px-4 py-3 md:px-6 lg:px-8">
+        <View className="w-full max-w-read flex-row flex-wrap items-center gap-3">
+          <View className="shrink grow">
             {count > 0 ? (
-              <Text role="alert" style={text.err}>{`Fix ${count} field${count > 1 ? 's' : ''} to save.`}</Text>
+              <T v="err">{`Fix ${count} field${count > 1 ? 's' : ''} to save.`}</T>
             ) : errors.form ? (
-              <Text role="alert" style={text.err}>
-                {errors.form}
-              </Text>
+              <T v="err">{errors.form}</T>
             ) : (
-              <Text role="status" style={text.base}>
-                {dirty ? 'You have unsaved changes.' : 'Saved.'}
-              </Text>
+              <View role="status">
+                <T v="base">{dirty ? 'You have unsaved changes.' : 'Saved.'}</T>
+              </View>
             )}
           </View>
           {dirty || busy ? (
-            <View style={s.inline}>
+            <View className="flex-row flex-wrap items-center gap-2">
               <Button label="Discard" kind="secondary" size="small" disabled={busy} onPress={discard} />
               <Button label={busy ? 'Saving...' : 'Save changes'} size="small" busy={busy} onPress={submit} />
             </View>
@@ -171,155 +169,155 @@ export function SettingsForm({ config, settings, focus }: { config: Config; sett
       </View>
     ) : null;
 
+  // The links jump to the parts that this account has (the AI model part needs a list of models from the server).
+  const sections = SECTIONS.filter(([id]) => id !== 'settings-model' || !!config.ai_models?.length);
   return (
     <Screen footer={bar}>
-      <View>
-        <T v="h1">Settings</T>
-        <View role="navigation" aria-label="Settings sections" style={s.sections}>
-          {SECTIONS.map(([id, label]) => (
-            <TextLink key={id} label={label} onPress={() => scrollToId(id)} />
-          ))}
-        </View>
-      </View>
-      <Card label="Profile" id="settings-profile">
-        <Stack>
-          <View>
-            <T v="h2">Profile</T>
-            <T v="muted">The AI uses this on every call. Agents can read and update it too.</T>
-          </View>
-          <Text style={text.subhead}>About you</Text>
-          <Row>
-            <Cell>{textField('name', 'Your name', { autoComplete: 'name', nativeID: NAME_FIELD })}</Cell>
-            <Cell>
-              <TextField
-                label="Callback number"
-                value={f.callback_number}
-                onChangeText={set('callback_number')}
-                inputMode="tel"
-                autoComplete="tel"
-                error={errors.callback_number}
-                help={CALLBACK_HELP}
-              />
-            </Cell>
-          </Row>
-          <CallerIdStatus key={settings.callback_number ?? ''} saved={settings.callback_number} />
-          <Row>
-            <Cell>{textField('name_pronunciation', 'How to say your name', { help: 'For example: DAH-nuh RAY-ess' })}</Cell>
-            <Cell>{textField('assistant_name', 'A first name for the AI', { help: 'Empty: the AI does not give itself a name.' })}</Cell>
-          </Row>
-          <Row>
-            <Cell>{textField('email', 'Email', { inputMode: 'email', autoComplete: 'email' })}</Cell>
-            <Cell>{textField('date_of_birth', 'Date of birth')}</Cell>
-          </Row>
-          {textField('address', 'Address', { autoComplete: 'street-address' })}
-          {'timezone' in settings
-            ? textField('timezone', 'Your time zone', { autoCapitalize: 'none', autoCorrect: false, help: 'So the AI knows today\'s date and time. A name like America/Los_Angeles. Set from this browser at first.' })
-            : null}
-          {textField('details', 'Anything else the AI may share', {
-            rows: 4,
-            help: 'Only what is written here, in the call request, or in your answers is shared. Leave out anything you would not say to a support agent.',
-          })}
-          {GROUPS.map((g) => (
-            <Disclosure key={g.title} title={g.title} open={!!open[g.title]} onToggle={() => setOpen((o) => ({ ...o, [g.title]: !o[g.title] }))}>
-              <Stack>{g.fields.map(([k, label]) => textField(k, label))}</Stack>
-            </Disclosure>
-          ))}
-        </Stack>
-      </Card>
-
-      <ProviderKeysCard id="settings-keys" />
-      <ProtectedDetailsCard id="settings-secrets" />
-
-      <Card label="Call defaults" id="settings-defaults">
-        <Stack>
-          <View>
-            <T v="h2">Call defaults</T>
-            <T v="muted">Used for every new call. A call can change any of them.</T>
-          </View>
-          <Segmented label="When a person answers" value={f.mode} options={MODE_OPTIONS} onChange={(v) => set('mode')(v as Mode)} />
-          <CallOptions
-            o={f}
-            onChange={(patch) => {
-              setSaved(false);
-              setF((x) => ({ ...x, ...patch }));
-            }}
-            errors={errors}
-            config={config}
-            ownVerified={verified}
-            reachHelp="App, then phone: an alert first; if you do not join in time, your phone rings."
-          />
-          <Text style={text.subhead}>Limits</Text>
-          <View style={s.limits}>
-            {[
-              `${settings.max_minutes} minutes planned per call, ${config.ranges.max_minutes[1]} at most`,
-              `Up to ${l.max_concurrent_calls} calls at the same time`,
-              `${l.daily_minute_cap} call minutes per day${(l.my_minutes_today ?? l.minutes_used_today) != null ? ` (${l.my_minutes_today ?? l.minutes_used_today} used today)` : ''}`,
-              'US and Canada numbers only; premium and Caribbean area codes are blocked',
-              `Calls are ${settings.record_calls ? '' : 'not '}recorded by default (setting above)`,
-            ].map((t) => (
-              <Text key={t} style={[text.base, s.limit]}>
-                {t}
-              </Text>
+      {/* One column for the whole page: forms and running text stay under about 75 characters a line. */}
+      <View className="max-w-read gap-6">
+        <PageHead title="Settings">
+          <View role="navigation" aria-label="Settings sections" className="flex-row flex-wrap gap-x-4">
+            {sections.map(([id, label]) => (
+              <TextLink key={id} label={label} onPress={() => scrollToId(id)} />
             ))}
           </View>
-        </Stack>
-      </Card>
+        </PageHead>
 
-      {config.ai_models?.length ? (
-        <Card label="AI model" id="settings-model">
-          <Stack>
-            <View>
-              <T v="h2">AI model</T>
+        <View nativeID="settings-profile">
+          <Section title="Profile">
+            <T v="muted">The AI uses this on every call. Agents can read and update it too.</T>
+            <View className="gap-3.5">
+              <T v="subhead">About you</T>
+              <Row>
+                <Cell>{textField('name', 'Your name', { autoComplete: 'name', nativeID: NAME_FIELD })}</Cell>
+                <Cell>
+                  <TextField
+                    label="Callback number"
+                    value={f.callback_number}
+                    onChangeText={set('callback_number')}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    error={errors.callback_number}
+                    help={CALLBACK_HELP}
+                  />
+                </Cell>
+              </Row>
+              <CallerIdStatus key={settings.callback_number ?? ''} saved={settings.callback_number} />
+              <Row>
+                <Cell>{textField('name_pronunciation', 'How to say your name', { help: 'For example: DAH-nuh RAY-ess' })}</Cell>
+                <Cell>{textField('assistant_name', 'A first name for the AI', { help: 'Empty: the AI does not give itself a name.' })}</Cell>
+              </Row>
+              <Row>
+                <Cell>{textField('email', 'Email', { inputMode: 'email', autoComplete: 'email' })}</Cell>
+                <Cell>{textField('date_of_birth', 'Date of birth')}</Cell>
+              </Row>
+              {textField('address', 'Address', { autoComplete: 'street-address' })}
+              {'timezone' in settings
+                ? textField('timezone', 'Your time zone', { autoCapitalize: 'none', autoCorrect: false, help: 'So the AI knows today\'s date and time. A name like America/Los_Angeles. Set from this browser at first.' })
+                : null}
+              {textField('details', 'Anything else the AI may share', {
+                rows: 4,
+                help: 'Only what is written here, in the call request, or in your answers is shared. Leave out anything you would not say to a support agent.',
+              })}
+              <View>
+                {GROUPS.map((g) => (
+                  <Disclosure key={g.title} title={g.title} open={!!open[g.title]} onToggle={() => setOpen((o) => ({ ...o, [g.title]: !o[g.title] }))}>
+                    <View className="gap-3.5 pt-1 pb-3">{g.fields.map(([k, label]) => textField(k, label))}</View>
+                  </Disclosure>
+                ))}
+              </View>
+            </View>
+          </Section>
+        </View>
+
+        <ProviderKeys id="settings-keys" />
+        <ProtectedDetails id="settings-secrets" />
+
+        <View nativeID="settings-defaults">
+          <Section title="Call defaults">
+            <T v="muted">Used for every new call. A call can change any of them.</T>
+            <View className="gap-3.5">
+              <Segmented label="When a person answers" value={f.mode} options={MODE_OPTIONS} onChange={(v) => set('mode')(v as Mode)} />
+              <CallOptions
+                o={f}
+                onChange={(patch) => {
+                  setSaved(false);
+                  setF((x) => ({ ...x, ...patch }));
+                }}
+                errors={errors}
+                config={config}
+                ownVerified={verified}
+                reachHelp="App, then phone: an alert first; if you do not join in time, your phone rings."
+              />
+              <T v="subhead">Limits</T>
+              <View className="gap-1">
+                {[
+                  `${settings.max_minutes} minutes planned per call, ${config.ranges.max_minutes[1]} at most`,
+                  `Up to ${l.max_concurrent_calls} calls at the same time`,
+                  `${l.daily_minute_cap} call minutes per day${(l.my_minutes_today ?? l.minutes_used_today) != null ? ` (${l.my_minutes_today ?? l.minutes_used_today} used today)` : ''}`,
+                  'US and Canada numbers only; premium and Caribbean area codes are blocked',
+                  `Calls are ${settings.record_calls ? '' : 'not '}recorded by default (setting above)`,
+                ].map((t) => (
+                  <T key={t} v="base" className="text-ink-soft tabular-nums">
+                    {t}
+                  </T>
+                ))}
+              </View>
+            </View>
+          </Section>
+        </View>
+
+        {config.ai_models?.length ? (
+          <View nativeID="settings-model">
+            <Section title="AI model">
               <T v="muted">The model that listens to the words and decides what to say and which key to press.</T>
+              <Choices
+                label="Model for your calls"
+                value={f.ai_model ?? config.ai_models[0].id}
+                options={config.ai_models.map((m) => ({ id: m.id, title: m.id === 'custom' ? 'Your own service' : m.id, about: m.id === 'custom' ? m.about.replace(/^your own service: /, '') : sentence(m.about), right: priceText(m.price) }))}
+                onChange={set('ai_model')}
+                help="Prices are the provider's list prices per 1 million tokens. A two-minute call uses about 15,000, most of them at the lower repeat rate."
+              />
+              <T v="fine">
+                A cheaper model can mishandle a phone menu or hang up too early. {config.demo ? 'Try a model on the demo line before you trust it with a real call.' : 'Try a model on a call that does not matter before you trust it with one that does.'}
+              </T>
+            </Section>
+          </View>
+        ) : null}
+
+        <View nativeID="settings-voice">
+          <Section title="AI voice">
+            <VoicePicker label="Default voice" voices={config.voices} value={f.voice} onChange={set('voice')} help="An agent can still pick a different voice for a single call." />
+            {config.voice_provider === 'openai' ? (
+              <View className="flex-row flex-wrap items-center gap-x-2">
+                <T v="fine">These are OpenAI voices. A Fish Audio key adds more voices, including Indian English.</T>
+                <TextLink label="Add a Fish Audio key" onPress={() => scrollToId('settings-keys')} />
+              </View>
+            ) : null}
+          </Section>
+        </View>
+
+        <View nativeID="settings-alerts">
+          <Section title="Alerts">
+            <T v="muted">How you hear that a person is on the line. Saved for all your devices.</T>
+            <View>
+              <SwitchRow title="Sound" help="A ring while the console is open." value={f.alert_sound} onChange={set('alert_sound')} />
+              <SwitchRow title="Browser notification" value={f.alert_notification} onChange={set('alert_notification')} />
+              <SwitchRow title="Push to my devices" value={f.alert_push} onChange={set('alert_push')} />
+              <SwitchRow
+                title="Show the business name in push alerts"
+                help="Off: the lock screen only says a person is on the line."
+                value={f.push_shows_business}
+                onChange={set('push_shows_business')}
+              />
             </View>
-            <Choices
-              label="Model for your calls"
-              value={f.ai_model ?? config.ai_models[0].id}
-              options={config.ai_models.map((m) => ({ id: m.id, title: m.id === 'custom' ? 'Your own service' : m.id, about: m.id === 'custom' ? m.about.replace(/^your own service: /, '') : sentence(m.about), right: priceText(m.price) }))}
-              onChange={set('ai_model')}
-              help="Prices are the provider's list prices per 1 million tokens. A two-minute call uses about 15,000, most of them at the lower repeat rate."
-            />
-            <T v="fine">
-              A cheaper model can mishandle a phone menu or hang up too early. {config.demo ? 'Try a model on the demo line before you trust it with a real call.' : 'Try a model on a call that does not matter before you trust it with one that does.'}
-            </T>
-          </Stack>
-        </Card>
-      ) : null}
+          </Section>
+        </View>
+        <DeviceAlerts config={config} />
+        <AudioCheck />
 
-      <Card label="AI voice" id="settings-voice">
-        <Stack>
-          <T v="h2" style={s.noMargin}>
-            AI voice
-          </T>
-          <VoicePicker label="Default voice" voices={config.voices} value={f.voice} onChange={set('voice')} help="An agent can still pick a different voice for a single call." />
-          {config.voice_provider === 'openai' ? (
-            <View style={s.inline}>
-              <T v="fine">These are OpenAI voices. A Fish Audio key adds more voices, including Indian English.</T>
-              <TextLink label="Add a Fish Audio key" onPress={() => scrollToId('settings-keys')} />
-            </View>
-          ) : null}
-        </Stack>
-      </Card>
-
-      <Card label="Alerts" id="settings-alerts">
-        <Stack gap={0}>
-          <T v="h2">Alerts</T>
-          <T v="muted">How you hear that a person is on the line. Saved for all your devices.</T>
-          <SwitchRow title="Sound" help="A ring while the console is open." value={f.alert_sound} onChange={set('alert_sound')} />
-          <SwitchRow title="Browser notification" value={f.alert_notification} onChange={set('alert_notification')} />
-          <SwitchRow title="Push to my devices" value={f.alert_push} onChange={set('alert_push')} />
-          <SwitchRow
-            title="Show the business name in push alerts"
-            help="Off: the lock screen only says a person is on the line."
-            value={f.push_shows_business}
-            onChange={set('push_shows_business')}
-          />
-        </Stack>
-      </Card>
-      <DeviceAlerts config={config} />
-      <AudioCheck />
-
-      <AccountCard id="settings-account" />
+        <Account id="settings-account" />
+      </View>
     </Screen>
   );
 }
@@ -357,37 +355,23 @@ function CallerIdStatus({ saved }: { saved: string | null }) {
         right={verified ? <Pill label="Verified" tone="ok" /> : <Pill label="Not verified" />}
       />
       {!verified && saved ? (
-        <Stack gap={space.sm}>
+        <View className="gap-2">
           {code ? (
             <Note kind="hint">
-              <Text style={[text.base, s.code]}>Your code: {code}</Text>
-              <Text style={text.base}>{`Twilio now calls ${phone(saved)} and asks for this code. Type it on the phone keypad.`}</Text>
+              <T v="base">
+                {'Your code: '}
+                <Text className="font-mono font-semibold">{code}</Text>
+              </T>
+              <T v="base">{`Twilio now calls ${phone(saved)} and asks for this code. Type it on the phone keypad.`}</T>
             </Note>
           ) : null}
-          <View style={s.inline}>
+          <View className="flex-row flex-wrap items-center gap-2">
             <Button label={busy ? 'Starting...' : code ? 'Send a new code' : 'Verify'} kind="secondary" size="small" busy={busy} onPress={verify} />
             {code ? <Button label="Check again" kind="secondary" size="small" onPress={() => void reload()} /> : null}
           </View>
-          {error ? (
-            <Text role="alert" style={text.err}>
-              {error}
-            </Text>
-          ) : null}
-        </Stack>
+          {error ? <T v="err">{error}</T> : null}
+        </View>
       ) : null}
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  noMargin: { marginBottom: 0 },
-  sections: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.xs },
-  limits: { gap: space.s },
-  limit: { color: color.soft },
-  bar: { borderTopWidth: border.thin, borderTopColor: color.line, backgroundColor: color.card, paddingVertical: space.ml, paddingHorizontal: space.xl, boxShadow: `0 -6px 18px ${color.shadow}` },
-  barInner: { width: '100%', maxWidth: maxContent, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.ml },
-  barText: { flexGrow: 1, flexShrink: 1 },
-  err: { marginTop: space.s },
-  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  code: { fontWeight: font.weight.bold },
-});

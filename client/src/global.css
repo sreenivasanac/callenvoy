@@ -1,0 +1,224 @@
+/* CallEnvoy's design tokens and the Tailwind setup (NativeWind 5, Tailwind 4). DESIGN.md at the repo root says
+   when each token is used. Change a colour, a face, a size or a radius here and nowhere else. */
+
+/* Utilities stay unlayered so they win over React Native Web's own classes (NativeWind 5 install note). */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+
+@import "nativewind/theme";
+
+/* ---- Raw values. Light first, dark when the device asks for it. ----
+   The look is an operator's console: cool neutrals, and the phone's own colours for what a call can do
+   (green answers and acts, amber waits for you, red hangs up). */
+:root {
+  --page: #FFFFFF; /* the page */
+  --surface: #FFFFFF; /* inputs, the menu, a selected row */
+  --sunken: #F3F5F4; /* the side navigation, inset areas, hover */
+  --line: #E2E6E3; /* hairlines between things */
+  --edge: #868E89; /* the border of a control (3:1 on the page) */
+  --ink: #121614;
+  --ink-soft: #36403B; /* secondary body text */
+  --ink-muted: #5C6661; /* helper text, facts' names (AA on page and on sunken) */
+  --link: #0B6B43;
+  --accent: #0E7A4D; /* the one accent: primary buttons, the selected thing */
+  --on-accent: #FFFFFF;
+  --accent-soft: #DDF3E7; /* selected tab or choice, the transcript line that plays */
+  --accent-ink: #0A5637;
+  --attn: #B45309; /* "this waits for you": the alert, a question, a call that needs you */
+  --on-attn: #FFFFFF;
+  --attn-soft: #FCF1DC;
+  --attn-ink: #7A3A06;
+  --control: #ECEFED; /* secondary button, switch off */
+  --live: #0E7A4D; /* talking / live, the answer button, meter bars */
+  --on-live: #FFFFFF;
+  --live-soft: #DDF3E7;
+  --live-line: #9CD4B6;
+  --live-ink: #0A5637;
+  --hold: #A16207; /* on hold */
+  --hold-soft: #FBF0D5;
+  --hold-ink: #6B4406;
+  --danger: #C0362C; /* hang up, delete */
+  --on-danger: #FFFFFF;
+  --danger-soft: #FCE9E6;
+  --danger-line: #C0362C;
+  --danger-ink: #A22A21;
+  --danger-deep: #7E211A;
+  --info: #2F6FA8; /* dialing, in the menu, an incoming call */
+  --info-soft: #E4EDF5;
+  --info-ink: #234C73;
+  --scrim: rgba(18, 22, 20, 0.45);
+  --bar: rgba(255, 255, 255, 0.92);
+  --thumb: #FFFFFF; /* the knob of a switch, in both themes */
+
+  --face-display: 'IBM Plex Sans', system-ui, sans-serif;
+  --face-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --face-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0E1110;
+    --surface: #151918;
+    --sunken: #1B201E;
+    --line: #29302D;
+    --edge: #717A75;
+    --ink: #ECEFED;
+    --ink-soft: #C7CDC9;
+    --ink-muted: #98A29C;
+    --link: #5FDDA0;
+    --accent: #3DD68C;
+    --on-accent: #04200F;
+    --accent-soft: #12301F;
+    --accent-ink: #A8EBC8;
+    --attn: #F0A23B;
+    --on-attn: #2A1702;
+    --attn-soft: #2E200A;
+    --attn-ink: #F6CE94;
+    --control: #252B28;
+    --live: #3DD68C;
+    --on-live: #04200F;
+    --live-soft: #12301F;
+    --live-line: #256B46;
+    --live-ink: #A8EBC8;
+    --hold: #E0B050;
+    --hold-soft: #33270C;
+    --hold-ink: #F1D08C;
+    --danger: #EC7B6F;
+    --on-danger: #2A0906;
+    --danger-soft: #3A1C18;
+    --danger-line: #EC7B6F;
+    --danger-ink: #FFA89E;
+    --danger-deep: #FFD2CC;
+    --info: #7DB7E8;
+    --info-soft: #1A2B3B;
+    --info-ink: #B9D6F0;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --bar: rgba(14, 17, 16, 0.92);
+  }
+}
+
+/* ---- Tailwind names for the values above. Only these exist: Tailwind's own palette, type scale and radii are
+   switched off, so a class such as bg-blue-500 or rounded-2xl does not compile. ---- */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-link: var(--link);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-attn: var(--attn);
+  --color-on-attn: var(--on-attn);
+  --color-attn-soft: var(--attn-soft);
+  --color-attn-ink: var(--attn-ink);
+  --color-control: var(--control);
+  --color-live: var(--live);
+  --color-on-live: var(--on-live);
+  --color-live-soft: var(--live-soft);
+  --color-live-line: var(--live-line);
+  --color-live-ink: var(--live-ink);
+  --color-hold: var(--hold);
+  --color-hold-soft: var(--hold-soft);
+  --color-hold-ink: var(--hold-ink);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-deep: var(--danger-deep);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-scrim: var(--scrim);
+  --color-thumb: var(--thumb);
+  --color-bar: var(--bar);
+
+  --font-*: initial;
+  --font-display: var(--face-display);
+  --font-body: var(--face-body);
+  --font-mono: var(--face-mono);
+
+  /* Type roles. `display` is the product page's headline only. Two weights: 400 and 600. */
+  --text-*: initial;
+  --text-display: 52px;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -1.2px;
+  --text-display-sm: 34px; /* the same headline on phones: text-display-sm md:text-display */
+  --text-display-sm--line-height: 1.1;
+  --text-display-sm--letter-spacing: -0.6px;
+  --text-title: 22px;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.2px;
+  --text-heading: 16px;
+  --text-heading--line-height: 1.35;
+  --text-body: 15px;
+  --text-body--line-height: 1.55;
+  --text-small: 14px;
+  --text-small--line-height: 1.5;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.4;
+
+  --radius-*: initial;
+  --radius-bar: 2px;
+  --radius-control: 6px; /* buttons, inputs, rows that react */
+  --radius-inner: 2px; /* a part inside a control that has 4 px of padding */
+  --radius-box: 8px; /* panels, the sheet, the menu */
+  --radius-full: 999px;
+
+  /* Widths: the page column, a column of running text (under 80 characters a line), the sign-in panel and
+     sheets, the side panel of the call view, the console's side navigation. */
+  --container-*: initial;
+  --container-content: 1080px;
+  --container-read: 680px;
+  --container-gate: 420px;
+  --container-side: 340px;
+  --container-nav: 232px;
+
+  --shadow-*: initial; /* no shadows: what floats (the sheet, the menu) is set off by a hairline */
+
+  /* Motion. Three in the whole product: the slow pulse on the dot of something that waits for the user, the short
+     rise of something that opens above the page (a sheet, the menu), and the 150 ms fade of a control under the
+     pointer (transition-opacity on the control). All off with reduced motion. */
+  --animate-waits: ce-pulse 1.6s ease-out infinite;
+  --animate-rise: ce-rise 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  @keyframes ce-rise {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  }
+  @keyframes ce-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--attn); }
+    50% { box-shadow: 0 0 0 6px transparent; }
+  }
+}
+
+/* ---- Page-wide rules ---- */
+/* Phones: no grey flash on a tap (controls have their own pressed state), no text inflation in landscape, and no
+   pull-to-refresh behind the app's own scroll areas. */
+html { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+/* iOS zooms the page into a focused field whose text is under 16 px, and does not zoom back. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
+/* Controls answer a tap at once (no double-tap wait), and a long press does not select their label. */
+a, button, [role="button"], [role="link"], [role="radio"], [role="switch"], [role="menuitem"] { touch-action: manipulation; }
+button, [role="button"], [role="radio"], [role="switch"], [role="menuitem"] { user-select: none; -webkit-user-select: none; }
+body { background: var(--page); }
+/* Visible keyboard focus on every control. */
+:focus-visible, input:focus, textarea:focus { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+/* A ring of its own for controls that also show a selected state in the accent (transcript lines, the seek bar). */
+[data-focus="ring"]:focus-visible { outline-color: var(--ink) !important; }
+::selection { background: var(--accent-soft); }
+[role="heading"] { text-wrap: balance; }
+
+/* Until every screen is moved to classes: the pulse for elements marked with dataSet (ui.tsx PULSE). */
+[data-pulse="on"] { animation: var(--animate-waits); }
+@media (prefers-reduced-motion: reduce) {
+  [data-pulse="on"] { animation: none; }
+}

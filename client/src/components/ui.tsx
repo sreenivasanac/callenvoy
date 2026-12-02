@@ -1,16 +1,13 @@
-// Small shared UI parts. All values come from theme.ts.
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+// Small shared UI parts, styled with the tokens in global.css (Tailwind classes; DESIGN.md says when to use which).
+import { Children, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Clipboard,
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
-  type PressableStateCallbackType,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
@@ -18,22 +15,23 @@ import {
 } from 'react-native';
 import type { Tone } from '../format';
 import { AlertBanner } from './AlertBanner';
-import { border, color, disabledOpacity, font, gateWidth, lineHeight, maxContent, meter, pressedOpacity, radius, space, stepBadge, useWide } from '../theme';
+import { bodyLine, cssColor, meter } from '../theme';
 
-// react-native-web also reports hover and focus in the Pressable state.
-type PressState = PressableStateCallbackType & { hovered?: boolean };
+/** Joins class names; false, null and undefined are left out. */
+export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
-/** Scrolling page body: centred column, max 1000 px. `footer` stays below the scrolling part (always in view). */
-export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
-  const wide = useWide();
+/** Scrolling page body: a column of at most 1080 px. In the console it starts at the left, next to the
+ *  navigation; `center` puts it in the middle (the public pages, which have no side navigation).
+ *  `footer` stays below the scrolling part (always in view). */
+export function Screen({ children, footer, center }: { children: ReactNode; footer?: ReactNode; center?: boolean }) {
   const body = (
-    <ScrollView style={s.fill} contentContainerStyle={[s.main, wide && s.mainWide]} role="main">
+    <ScrollView className="flex-1" contentContainerClassName={cx('w-full max-w-content gap-6 px-4 pt-6 pb-12 md:px-6 lg:px-8', center && 'self-center')} role="main">
       <AlertBanner />
       {children}
     </ScrollView>
   );
   return footer ? (
-    <View style={s.fill}>
+    <View className="flex-1">
       {body}
       {footer}
     </View>
@@ -42,61 +40,133 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
   );
 }
 
-/** Centred narrow card for the sign-in gate. */
+/** The top of a page: its title, and what can be done on the page at the right (below the title on phones). */
+export function PageHead({ title, right, children }: { title: string; right?: ReactNode; children?: ReactNode }) {
+  return (
+    <View className="gap-1">
+      <View className="gap-3 md:flex-row md:items-center md:justify-between">
+        <T v="h1">{title}</T>
+        {right}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** One fact: a name on the left, its value on the right, a hairline above. */
+export function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <View className="flex-row gap-3.5 border-t border-line py-2">
+      <Text className="w-2/5 max-w-44 shrink font-body text-small text-ink-muted">{name}</Text>
+      <View className="flex-1">{typeof children === 'string' ? <Text className="font-body text-small text-ink tabular-nums">{children}</Text> : children}</View>
+    </View>
+  );
+}
+
+/** Centred narrow panel for the sign-in gate. */
 export function Gate({ children }: { children: ReactNode }) {
   return (
-    <ScrollView style={s.fill} contentContainerStyle={s.gate}>
-      <View style={[s.card, s.stack, s.gateCard]}>{children}</View>
+    <ScrollView className="flex-1" contentContainerClassName="grow items-center justify-center px-4 py-6">
+      <View className={cx(PANEL, 'w-full max-w-gate gap-3.5')}>{children}</View>
     </ScrollView>
   );
 }
 
-export function Card({ children, style, label, id }: { children: ReactNode; style?: StyleProp<ViewStyle>; label?: string; id?: string }) {
+const PANEL = 'rounded-box border border-line bg-surface p-5';
+
+/** A boxed panel. Use it for something a person acts on as one unit; plain content goes in a Section. */
+export function Card({ children, style, label, id, className }: { children: ReactNode; style?: StyleProp<ViewStyle>; label?: string; id?: string; className?: string }) {
   return (
-    <View nativeID={id} style={[s.card, style]} role={label ? 'region' : undefined} aria-label={label}>
+    <View nativeID={id} className={cx(PANEL, className)} style={style} role={label ? 'region' : undefined} aria-label={label}>
+      {children}
+    </View>
+  );
+}
+
+/** A titled part of a page with no box: a hairline above, the title, then the content. */
+export function Section({ title, right, children, label, level = 2, className }: { title?: string; right?: ReactNode; children: ReactNode; label?: string; level?: 2 | 3; className?: string }) {
+  return (
+    <View className={cx('gap-3 border-t border-line pt-4', className)} role="region" aria-label={label ?? title}>
+      {title ? (
+        <View className="flex-row items-baseline justify-between gap-3">
+          <T v="h2" level={level}>
+            {title}
+          </T>
+          {right}
+        </View>
+      ) : null}
       {children}
     </View>
   );
 }
 
 /** Vertical stack with the standard 14 px gap. */
-export function Stack({ children, gap = space.l, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
+export function Stack({ children, gap = 14, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ gap }, style]}>{children}</View>;
 }
 
 /** Side by side on wide screens, stacked below 768 px. */
 export function Row({ children }: { children: ReactNode }) {
-  const wide = useWide();
-  return <View style={[s.row, wide && s.rowWide]}>{children}</View>;
+  return <View className="gap-3.5 md:flex-row">{children}</View>;
 }
 
 /** Equal-width cell inside a Row. */
 export function Cell({ children }: { children: ReactNode }) {
-  const wide = useWide();
-  return <View style={wide ? s.fill : undefined}>{children}</View>;
+  return <View className="md:flex-1">{children}</View>;
 }
 
-type TVariant = keyof typeof text;
+// The type roles (global.css): display, title, heading, body, small, caption. The names on the left are the
+// variants screens ask for.
+const TEXT = {
+  hero: 'font-display text-display-sm font-semibold text-ink md:text-display',
+  h1: 'font-display text-title font-semibold text-ink',
+  h2: 'font-display text-heading font-semibold text-ink',
+  h3: 'font-body text-body font-semibold text-ink',
+  body: 'font-body text-body text-ink',
+  base: 'font-body text-small text-ink',
+  m: 'font-body text-small text-ink',
+  soft: 'font-body text-body text-ink-soft',
+  muted: 'font-body text-body text-ink-muted',
+  fine: 'font-body text-small text-ink-muted',
+  label: 'font-body text-small font-semibold text-ink-soft',
+  err: 'font-body text-small text-danger-ink',
+  link: 'font-body text-small font-semibold text-link underline',
+  mono: 'font-mono text-caption text-ink-soft',
+  brand: 'font-display text-heading font-semibold text-ink',
+  subhead: 'font-body text-small font-semibold text-ink',
+} as const;
+type TVariant = keyof typeof TEXT;
+const COLOUR = /\btext-(ink|link|accent|on-|attn|live|hold|danger|info|page)[a-z-]*/;
 
-/** Text in a style variant. Heading variants are headings of their own level; `level` sets another level (a card title inside a section). */
+/** Text in a type role. Heading variants are headings of their own level; `level` sets another level (a
+ *  section title inside a section). */
 export function T({
   children,
   v = 'body',
   style,
   id,
   level,
+  className,
+  numberOfLines,
 }: {
   children: ReactNode;
   v?: TVariant;
   style?: StyleProp<TextStyle>;
   id?: string;
   level?: 1 | 2 | 3;
+  className?: string;
+  numberOfLines?: number;
 }) {
   const heading = level ?? (v === 'hero' || v === 'h1' ? 1 : v === 'h2' ? 2 : v === 'h3' ? 3 : undefined);
+  // A colour in `className` replaces the role's own colour: two colour classes on one element would leave the
+  // winner to the order of the stylesheet.
+  const role = className && COLOUR.test(className) ? TEXT[v].replace(COLOUR, '') : TEXT[v];
   return (
     <Text
       nativeID={id}
-      style={[text[v], style]}
+      className={cx(role, className)}
+      style={style}
+      numberOfLines={numberOfLines}
       role={heading ? 'heading' : v === 'err' ? 'alert' : undefined}
       aria-level={heading}
     >
@@ -106,6 +176,25 @@ export function T({
 }
 
 type Kind = 'primary' | 'secondary' | 'danger' | 'go' | 'link' | 'outline';
+
+// Hit areas: 44 px, 40 px for the small size (dense desktop rows).
+const BTN = 'items-center justify-center self-start rounded-control transition-opacity duration-150 motion-reduce:transition-none aria-disabled:opacity-50 aria-busy:opacity-50';
+const BTN_KIND: Record<Kind, string> = {
+  primary: 'bg-accent hover:opacity-85 active:opacity-85',
+  secondary: 'bg-control hover:opacity-85 active:opacity-85',
+  danger: 'bg-danger hover:opacity-85 active:opacity-85',
+  go: 'bg-live hover:opacity-85 active:opacity-85',
+  link: 'rounded-bar',
+  outline: 'border border-edge hover:bg-sunken active:bg-sunken',
+};
+const BTN_TEXT: Record<Kind, string> = {
+  primary: 'text-on-accent',
+  secondary: 'text-ink',
+  danger: 'text-on-danger',
+  go: 'text-on-live',
+  link: 'text-link underline',
+  outline: 'text-ink',
+};
 
 export function Button({
   label,
@@ -131,6 +220,7 @@ export function Button({
   full?: boolean;
 }) {
   const off = disabled || busy;
+  const box = kind === 'link' ? 'min-h-10 py-2' : size === 'small' ? 'min-h-10 px-3.5 py-1.5' : size === 'big' ? 'min-h-12 self-stretch px-5 py-3' : 'min-h-11 px-5 py-2.5';
   return (
     <Pressable
       onPress={off ? undefined : onPress}
@@ -140,17 +230,9 @@ export function Button({
       aria-busy={busy}
       aria-pressed={pressed}
       aria-expanded={expanded}
-      style={(st: PressState) => [
-        s.btn,
-        btn[kind],
-        size === 'small' && s.btnSmall,
-        size === 'big' && s.btnBig,
-        full && s.btnFull,
-        (st.pressed || st.hovered) && !off && kind !== 'link' && s.btnActive,
-        off && s.btnOff,
-      ]}
+      className={cx(BTN, BTN_KIND[kind], box, full && 'self-stretch')}
     >
-      <Text style={[s.btnText, btnText[kind], size === 'small' && s.btnTextSmall, size === 'big' && s.btnTextBig]}>{label}</Text>
+      <Text className={cx('font-body font-semibold', BTN_TEXT[kind], size === 'small' || kind === 'link' ? 'text-small' : size === 'big' ? 'text-heading' : 'text-body')}>{label}</Text>
     </Pressable>
   );
 }
@@ -158,37 +240,101 @@ export function Button({
 /** A text link that runs an action (navigation is done by the caller). */
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable role="link" onPress={onPress}>
-      <Text style={text.link}>{label}</Text>
+    <Pressable role="link" onPress={onPress} className="min-h-10 justify-center self-start">
+      <Text className={TEXT.link}>{label}</Text>
     </Pressable>
   );
 }
 
-/** Spread on a View: the slow pulse of something that waits for the user (theme.ts themeCss; off with reduced motion). */
+/** A link inside a sentence. It is text, so it wraps with the words around it. It renders as an anchor with `href`,
+ *  so the browser's own link actions work (open in a new tab, copy the address, Ctrl or Cmd with Enter); a plain
+ *  click or Enter runs `onPress` instead, which keeps in-app navigation in the app. */
+type ClickEvent = { preventDefault: () => void; nativeEvent?: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean; button?: number } };
+export function InlineLink({ children, href, onPress }: { children: string; href: string; onPress: () => void }) {
+  // React Native's types describe a touch event; on the web it is a mouse event, read as such here.
+  const plain = (event: unknown) => {
+    const e = event as ClickEvent;
+    const n = e.nativeEvent ?? {};
+    if (n.metaKey || n.ctrlKey || n.shiftKey || n.altKey || (n.button ?? 0) !== 0) return; // the browser handles it
+    e.preventDefault();
+    onPress();
+  };
+  return (
+    <Text
+      role="link"
+      onPress={plain}
+      // React Native Web renders a Text with href as an anchor; React Native's types do not list the prop. As an
+      // anchor it takes keyboard focus and turns Enter into a click itself, modified Enter included.
+      {...({ href } as object)}
+      className="font-semibold text-link underline"
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Spread on a View: the slow pulse of something that waits for the user (global.css; off with reduced motion). */
 export const PULSE = { dataSet: { pulse: 'on' } } as object;
 
+// Status marks: a dot and a word. Each state of a call has its own tone (format.ts picks it).
+const MARK: Record<Tone, string> = {
+  neutral: 'text-ink-soft',
+  ok: 'text-live-ink', // talking to a person
+  hold: 'text-hold-ink', // on hold
+  info: 'text-info-ink', // dialing, in the menu, incoming
+  alert: 'text-attn-ink', // needs you
+  done: 'text-live-ink', // goal reached
+  bad: 'text-danger-ink', // failed
+};
+const DOT: Record<Tone, string> = {
+  neutral: 'bg-ink-muted',
+  ok: 'bg-live',
+  hold: 'bg-hold',
+  info: 'bg-info',
+  alert: 'bg-attn',
+  done: 'bg-live',
+  bad: 'bg-danger',
+};
+
+/** A status mark. `live`: the state is going on now; one that waits for the user (tone alert) pulses. */
 export function Pill({ label, tone = 'neutral', live }: { label: string; tone?: Tone; live?: boolean }) {
   return (
-    <View style={[s.pill, pill[tone]]}>
-      {live && <View style={[s.dot, { backgroundColor: pillText[tone].color }]} aria-hidden {...(tone === 'alert' ? PULSE : null)} />}
-      <Text style={[s.pillText, pillText[tone]]}>{label}</Text>
+    <View className="max-w-full flex-row items-center self-start">
+      <View className={cx('mr-1.5 size-2 flex-none rounded-full', DOT[tone])} aria-hidden {...(live && tone === 'alert' ? PULSE : null)} />
+      <Text className={cx('shrink font-body text-caption font-semibold', MARK[tone])}>{label}</Text>
     </View>
   );
 }
 
 export function LiveDot() {
-  return <View style={s.dot} aria-hidden />;
+  return <View className="mr-1.5 size-2 rounded-full bg-live" aria-hidden />;
 }
 
 type NoteKind = 'hint' | 'warn' | 'saved' | 'errsum' | 'blocked';
+const NOTE: Record<NoteKind, string> = {
+  hint: 'bg-sunken',
+  warn: 'bg-hold-soft',
+  saved: 'border border-live-line bg-live-soft',
+  errsum: 'border border-danger-line bg-danger-soft',
+  blocked: 'border border-danger-line bg-danger-soft',
+};
+const NOTE_TEXT: Record<NoteKind, string> = {
+  hint: 'text-ink-soft',
+  warn: 'text-hold-ink',
+  saved: 'text-live-ink',
+  errsum: 'text-danger-ink',
+  blocked: 'text-danger-deep',
+};
 
-/** Boxed message: hint (blue edge), warn, saved (green), error summary, blocked (red). */
+/** Boxed message: hint, warn, saved (green), error summary, blocked (red). */
 export function Note({ kind, children, title }: { kind: NoteKind; children?: ReactNode; title?: string }) {
   const role = kind === 'saved' ? 'status' : kind === 'errsum' || kind === 'blocked' ? 'alert' : undefined;
+  const words = cx('font-body text-small', NOTE_TEXT[kind]);
   return (
-    <View style={[s.note, note[kind]]} role={role}>
-      {title ? <Text style={[s.noteText, noteText[kind], s.bold, kind === 'blocked' && { color: color.err }]}>{title}</Text> : null}
-      {typeof children === 'string' ? <Text style={[s.noteText, noteText[kind]]}>{children}</Text> : children}
+    <View className={cx('gap-1 rounded-control px-3 py-2.5', NOTE[kind])} role={role}>
+      {title ? <Text className={cx(words, 'font-semibold', kind === 'blocked' && 'text-danger-ink')}>{title}</Text> : null}
+      {/* Plain text, also when it is several pieces ("Saved for {name}."), gets the note's text style. */}
+      {Children.toArray(children).every((c) => typeof c === 'string' || typeof c === 'number') ? <Text className={words}>{children}</Text> : children}
     </View>
   );
 }
@@ -196,8 +342,8 @@ export function Note({ kind, children, title }: { kind: NoteKind; children?: Rea
 /** The round number of a step (product page, welcome card); green when done. */
 export function StepNumber({ n, done }: { n: number; done?: boolean }) {
   return (
-    <View style={[s.stepNo, done && s.stepNoDone]} aria-hidden>
-      <Text style={[s.stepNoText, done && s.stepNoTextDone]}>{n}</Text>
+    <View className={cx('size-7 flex-none items-center justify-center rounded-full border', done ? 'border-live bg-live' : 'border-edge bg-surface')} aria-hidden>
+      <Text className={cx('font-body text-small font-semibold', done ? 'text-on-live' : 'text-ink')}>{n}</Text>
     </View>
   );
 }
@@ -205,9 +351,9 @@ export function StepNumber({ n, done }: { n: number; done?: boolean }) {
 /** Numbered steps inside a Note or Sheet. */
 export function Steps({ items, tone = 'soft' }: { items: string[]; tone?: 'soft' | 'blocked' }) {
   return (
-    <View style={s.steps}>
+    <View className="mt-1.5 gap-0.5">
       {items.map((it, i) => (
-        <Text key={i} style={[text.base, { color: tone === 'blocked' ? color.blockedInk : color.soft }]}>
+        <Text key={i} className={cx('font-body text-small', tone === 'blocked' ? 'text-danger-deep' : 'text-ink-soft')}>
           {i + 1}. {it}
         </Text>
       ))}
@@ -219,7 +365,7 @@ export function Steps({ items, tone = 'soft' }: { items: string[]; tone?: 'soft'
 export function MicBlocked({ what, again }: { what: string; again: string }) {
   return (
     <Note kind="blocked" title="Microphone blocked.">
-      <Text style={[text.base, { color: color.blockedInk }]}>{what}</Text>
+      <Text className="font-body text-small text-danger-deep">{what}</Text>
       <Steps tone="blocked" items={['Click the lock icon next to the address.', 'Set Microphone to Allow.', again]} />
     </Note>
   );
@@ -243,17 +389,17 @@ export function Field({
 }) {
   return (
     <View>
-      <Text nativeID={labelId} style={text.label}>
+      <Text nativeID={labelId} className={cx(TEXT.label, 'mb-1')}>
         {label}
-        {optional ? <Text style={s.optional}> (optional)</Text> : null}
+        {optional ? <Text className="font-normal text-ink-muted"> (optional)</Text> : null}
       </Text>
       {children}
       {error ? (
-        <Text role="alert" style={[text.err, s.fieldMsg]}>
+        <Text role="alert" className={cx(TEXT.err, 'mt-1.5')}>
           {error}
         </Text>
       ) : help ? (
-        <Text style={[text.fine, s.fieldMsg]}>{help}</Text>
+        <Text className={cx(TEXT.fine, 'mt-1.5')}>{help}</Text>
       ) : null}
     </View>
   );
@@ -273,11 +419,12 @@ export function TextField({
       <TextInput
         aria-label={label}
         aria-invalid={error ? true : undefined}
-        placeholderTextColor={color.muted}
+        placeholderTextColor={cssColor.inkMuted}
         multiline={!!rows}
         numberOfLines={rows}
         inputMode={numeric ? 'numeric' : input.inputMode}
-        style={[s.input, rows ? { minHeight: rows * font.size.body * lineHeight + 2 * space.m } : null, error ? s.inputBad : null]}
+        className={cx('min-h-11 w-full rounded-control border bg-surface px-3 py-2.5 font-body text-body text-ink', error ? 'border-2 border-danger-line' : 'border-edge')}
+        style={rows ? { minHeight: rows * bodyLine + 20 } : null} // the lines plus the field's own padding
         {...input}
       />
     </Field>
@@ -304,7 +451,7 @@ export function Segmented<V extends string>({
 }) {
   return (
     <Field label={label} help={help}>
-      <View role="radiogroup" aria-label={label} style={[s.seg, error ? s.inputBad : null]}>
+      <View role="radiogroup" aria-label={label} className={cx('gap-1 rounded-control bg-sunken p-1 sm:flex-row', error ? 'border-2 border-danger-line' : null)}>
         {options.map(([v, text]) => {
           const on = v === value;
           const off = disabled.includes(v);
@@ -315,9 +462,9 @@ export function Segmented<V extends string>({
               aria-checked={on}
               aria-disabled={off}
               onPress={off ? undefined : () => onChange(v)}
-              style={(st: PressState) => [s.segBtn, on && s.segOn, !on && !off && st.hovered && s.segHover, off && s.btnOff]}
+              className={cx('min-h-10 items-center justify-center rounded-inner border px-2.5 py-2 aria-disabled:opacity-50 sm:flex-1', on ? 'border-accent bg-accent-soft' : 'border-transparent', !on && !off && 'hover:bg-surface')}
             >
-              <Text style={[s.segText, on && s.segTextOn]}>{text}</Text>
+              <Text className={cx('text-center font-body text-small font-semibold', on ? 'text-accent-ink' : 'text-ink-soft')}>{text}</Text>
             </Pressable>
           );
         })}
@@ -343,7 +490,7 @@ export function Choices<V extends string>({
 }) {
   return (
     <Field label={label} help={help}>
-      <View role="radiogroup" aria-label={label} style={s.choices}>
+      <View role="radiogroup" aria-label={label} className="gap-2">
         {options.map((o) => {
           const on = o.id === value;
           return (
@@ -352,15 +499,15 @@ export function Choices<V extends string>({
               role="radio"
               aria-checked={on}
               onPress={() => onChange(o.id)}
-              style={(st: PressState) => [s.choice, on && s.choiceOn, !on && st.hovered && s.segHover]}
+              className={cx('flex-row items-center gap-3 rounded-control border px-3 py-2.5', on ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-sunken')}
             >
-              <View style={[s.choiceDot, on && s.choiceDotOn]} aria-hidden />
-              <View style={s.fill}>
-                <View style={s.choiceTop}>
-                  <Text style={[text.base, s.semi]}>{o.title}</Text>
-                  {o.right ? <Text style={[text.fine, s.choiceRight]}>{o.right}</Text> : null}
+              <View className={cx('size-3.5 flex-none rounded-full border-2', on ? 'border-accent bg-accent' : 'border-ink-muted')} aria-hidden />
+              <View className="flex-1">
+                <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
+                  <Text className={cx(TEXT.base, 'font-semibold')}>{o.title}</Text>
+                  {o.right ? <Text className={cx(TEXT.fine, 'tabular-nums')}>{o.right}</Text> : null}
                 </View>
-                {o.about ? <Text style={text.fine}>{o.about}</Text> : null}
+                {o.about ? <Text className={TEXT.fine}>{o.about}</Text> : null}
               </View>
             </Pressable>
           );
@@ -370,7 +517,7 @@ export function Choices<V extends string>({
   );
 }
 
-/** A row of pill choices that wraps (filters, client tabs), as a radio group. */
+/** A row of choices that wraps (filters, client tabs), as a radio group. */
 export function Chips<V extends string>({
   label,
   value,
@@ -383,7 +530,7 @@ export function Chips<V extends string>({
   onChange: (v: V) => void;
 }) {
   return (
-    <View role="radiogroup" aria-label={label} style={s.chips}>
+    <View role="radiogroup" aria-label={label} className="flex-row flex-wrap gap-1.5">
       {options.map(([v, t]) => {
         const on = v === value;
         return (
@@ -392,9 +539,9 @@ export function Chips<V extends string>({
             role="radio"
             aria-checked={on}
             onPress={() => onChange(v)}
-            style={(st: PressState) => [s.chip, on && s.chipOn, !on && st.hovered && s.segHover]}
+            className={cx('min-h-10 justify-center rounded-control border px-3.5 py-1.5', on ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-sunken')}
           >
-            <Text style={[s.chipText, on && s.chipTextOn]}>{t}</Text>
+            <Text className={cx('font-body text-small font-semibold', on ? 'text-accent-ink' : 'text-ink-soft')}>{t}</Text>
           </Pressable>
         );
       })}
@@ -414,30 +561,39 @@ export function Disclosure({ title, children, open, onToggle }: { title: string;
   );
 }
 
-/** A code block with a Copy button. */
-export function CopyBlock({ code, name }: { code: string; name: string }) {
+/** A code block with a Copy button. `wrap`: the text is prose to paste (a prompt), which wraps; a command
+ *  never does. */
+export function CopyBlock({ code, name, wrap }: { code: string; name: string; wrap?: boolean }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const text = (
+    <Text className={cx('font-mono text-caption leading-normal text-ink', wrap ? 'flex-1 py-1.5' : 'whitespace-pre')} selectable>
+      {code}
+    </Text>
+  );
   return (
-    <View style={s.block}>
-      <Text style={[text.mono, s.blockText]} selectable>
-        {code}
-      </Text>
-      <View style={s.copy}>
-        <Button
-          label={copied ? 'Copied' : 'Copy'}
-          a11yLabel={`Copy ${name}`}
-          kind="secondary"
-          size="small"
-          onPress={() => {
-            Clipboard.setString(code);
-            setCopied(true);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => setCopied(false), 2000);
-          }}
-        />
-      </View>
+    // The code never wraps (a command broken at "--" reads wrong): it scrolls sideways, and the button stays in view.
+    <View className={cx('flex-row gap-2 rounded-control bg-sunken py-1.5 pr-1.5 pl-3.5', wrap ? 'items-start' : 'items-center')}>
+      {wrap ? (
+        text
+      ) : (
+        <ScrollView horizontal className="flex-1" contentContainerClassName="items-center py-1.5">
+          {text}
+        </ScrollView>
+      )}
+      <Button
+        label={copied ? 'Copied' : 'Copy'}
+        a11yLabel={`Copy ${name}`}
+        kind="secondary"
+        size="small"
+        onPress={() => {
+          Clipboard.setString(code);
+          setCopied(true);
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => setCopied(false), 2000);
+        }}
+      />
     </View>
   );
 }
@@ -445,15 +601,17 @@ export function CopyBlock({ code, name }: { code: string; name: string }) {
 /** Column titles above a list shown as a table on wide screens (`flex`: the width share of each column). */
 export function TableHead({ titles, flex }: { titles: readonly string[]; flex: readonly number[] }) {
   return (
-    <View style={[s.tableRow, s.tableHead]} aria-hidden>
+    <View className="flex-row items-center gap-3 border-b border-line px-1 pb-2" aria-hidden>
       {titles.map((h, i) => (
-        <Text key={i} style={[s.tableHeadText, { flex: flex[i] }]}>
+        <Text key={i} className="font-body text-small font-semibold text-ink-muted" style={{ flex: flex[i] }}>
           {h}
         </Text>
       ))}
     </View>
   );
 }
+
+const LINE_ROW = 'flex-row items-center justify-between gap-3.5 border-t border-line py-3';
 
 /** On/off setting with a title and a short line of help. */
 export function SwitchRow({
@@ -470,23 +628,25 @@ export function SwitchRow({
   disabled?: boolean;
 }) {
   return (
-    <View style={s.lineRow}>
-      <View style={s.fill}>
-        <Text style={[text.body, s.semi]}>{title}</Text>
-        {help ? <Text style={text.fine}>{help}</Text> : null}
+    <View className={LINE_ROW}>
+      <View className="flex-1">
+        <Text className={cx(TEXT.body, 'font-semibold')}>{title}</Text>
+        {help ? <Text className={TEXT.fine}>{help}</Text> : null}
       </View>
-      <Switch
+      <Pressable
         role="switch"
         aria-label={title}
         aria-checked={value}
-        value={value}
-        onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ false: color.edge, true: color.brand }}
-        thumbColor={color.card}
-        // react-native-web: colour of the thumb when on
-        {...({ activeThumbColor: color.card } as object)}
-      />
+        onPress={() => onChange(!value)}
+        // Space toggles a switch (React Native Web presses on Enter only, unless the role is button).
+        {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === ' ' && !disabled && (e.preventDefault(), onChange(!value)) } as object)}
+        className="min-h-11 flex-none justify-center aria-disabled:opacity-50"
+      >
+        <View className={cx('h-6 w-10 justify-center rounded-full px-0.5 transition-colors duration-150 motion-reduce:transition-none', value ? 'bg-accent' : 'bg-edge')}>
+          <View className={cx('size-5 rounded-full bg-thumb transition-transform duration-150 motion-reduce:transition-none', value && 'translate-x-4')} />
+        </View>
+      </Pressable>
     </View>
   );
 }
@@ -494,10 +654,10 @@ export function SwitchRow({
 /** A labelled status line with something on the right (a pill or a small button). `first`: no rule above it. */
 export function StatusLine({ title, help, right, first }: { title: string; help?: string; right?: ReactNode; first?: boolean }) {
   return (
-    <View style={[s.lineRow, first && s.lineFirst]}>
-      <View style={s.fill}>
-        <Text style={[text.body, s.semi]}>{title}</Text>
-        {help ? <Text style={text.fine}>{help}</Text> : null}
+    <View className={cx(LINE_ROW, first && 'border-t-0 pt-0')}>
+      <View className="flex-1">
+        <Text className={cx(TEXT.body, 'font-semibold')}>{title}</Text>
+        {help ? <Text className={TEXT.fine}>{help}</Text> : null}
       </View>
       {right}
     </View>
@@ -507,12 +667,11 @@ export function StatusLine({ title, help, right, first }: { title: string; help?
 /** Bottom sheet dialog (permission explainers, confirmations). */
 export function Sheet({ title, visible, onClose, children }: { title: string; visible: boolean; onClose: () => void; children: ReactNode }) {
   const id = useId();
-  const wide = useWide();
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="none">
-      <View style={[s.scrim, wide && s.scrimWide]}>
-        <View style={[s.sheet, wide && s.sheetWide]} role="dialog" aria-modal aria-labelledby={id}>
-          <T v="h2" id={id} style={s.noMargin}>
+      <View className="flex-1 justify-end bg-scrim p-3 md:items-center md:justify-center">
+        <View className="w-full animate-rise gap-3 rounded-box border border-line bg-surface p-6 motion-reduce:animate-none md:max-w-gate" role="dialog" aria-modal aria-labelledby={id}>
+          <T v="h2" id={id}>
             {title}
           </T>
           {children}
@@ -527,166 +686,13 @@ export function AudioMeter({ level, label }: { level: number; label: string }) {
   const heights = meter.bars;
   const on = Math.round(Math.min(1, level) * heights.length);
   return (
-    <View style={s.meterRow}>
-      <View style={s.meter} aria-hidden>
+    <View className="flex-row items-center gap-3 rounded-control bg-sunken px-3 py-2.5">
+      <View className="flex-row items-end gap-0.5" style={{ height: meter.height }} aria-hidden>
         {heights.map((h, i) => (
-          <View key={i} style={[s.bar, { height: h }, i < on && s.barOn]} />
+          <View key={i} className={cx('w-1.5 rounded-bar', i < on ? 'bg-live' : 'bg-line')} style={{ height: h }} />
         ))}
       </View>
-      <Text style={[text.m, { color: color.soft }]}>{label}</Text>
+      <Text className="font-body text-small text-ink-soft">{label}</Text>
     </View>
   );
 }
-
-const display = { fontFamily: font.display, letterSpacing: font.tracking.head } as const;
-
-export const text = StyleSheet.create({
-  hero: { ...display, color: color.fg, fontSize: font.size.hero, fontWeight: font.weight.heavy, lineHeight: font.size.hero * font.heroLineHeight, letterSpacing: font.tracking.hero },
-  h1: { ...display, color: color.fg, fontSize: font.size.h1, fontWeight: font.weight.bold, lineHeight: font.size.h1 * font.headLineHeight, marginBottom: space.ml },
-  h2: { ...display, color: color.fg, fontSize: font.size.h2, fontWeight: font.weight.bold, lineHeight: font.size.h2 * font.headLineHeight, marginBottom: space.ml },
-  h3: { color: color.fg, fontSize: font.size.h3, fontWeight: font.weight.bold },
-  body: { color: color.fg, fontSize: font.size.body, lineHeight: font.size.body * lineHeight },
-  base: { color: color.fg, fontSize: font.size.base, lineHeight: font.size.base * lineHeight },
-  m: { color: color.fg, fontSize: font.size.m },
-  soft: { color: color.soft, fontSize: font.size.body, lineHeight: font.size.body * lineHeight },
-  muted: { color: color.muted, fontSize: font.size.body, lineHeight: font.size.body * lineHeight },
-  fine: { color: color.muted, fontSize: font.size.s, lineHeight: font.size.s * lineHeight },
-  label: { color: color.soft, fontSize: font.size.s, fontWeight: font.weight.semi, marginBottom: space.xs },
-  err: { color: color.err, fontSize: font.size.m },
-  link: { color: color.link, fontSize: font.size.base, fontWeight: font.weight.semi, textDecorationLine: 'underline' },
-  mono: { color: color.soft, fontSize: font.size.xs, fontFamily: font.mono },
-  brand: { fontFamily: font.display, color: color.fg, fontSize: font.size.h2, fontWeight: font.weight.heavy, letterSpacing: font.tracking.brand },
-  subhead: { color: color.fg, fontSize: font.size.base, fontWeight: font.weight.bold, marginTop: space.sm },
-});
-
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  main: { width: '100%', maxWidth: maxContent, alignSelf: 'center', paddingHorizontal: space.xl, paddingTop: space.x3, paddingBottom: space.x5, gap: space.xxl },
-  mainWide: { paddingTop: space.x4 },
-  gate: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.x3, paddingHorizontal: space.xl },
-  gateCard: { width: '100%', maxWidth: gateWidth },
-  card: { backgroundColor: color.card, borderWidth: border.thin, borderColor: color.line, borderRadius: radius.xl, padding: space.xxl },
-  stack: { gap: space.l },
-  row: { gap: space.l },
-  rowWide: { flexDirection: 'row' },
-  btn: { borderRadius: radius.pill, paddingVertical: space.input, paddingHorizontal: space.xxl, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  btnSmall: { paddingVertical: space.s + 1, paddingHorizontal: space.l },
-  btnBig: { padding: space.l, alignSelf: 'stretch' },
-  btnFull: { alignSelf: 'stretch' },
-  btnActive: { opacity: pressedOpacity },
-  btnOff: { opacity: disabledOpacity },
-  btnText: { fontSize: font.size.body, fontWeight: font.weight.semi },
-  btnTextSmall: { fontSize: font.size.m },
-  btnTextBig: { fontSize: font.size.l },
-  pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: space.bar, paddingHorizontal: space.m, borderRadius: radius.pill, borderWidth: border.thin, borderColor: 'transparent' },
-  pillText: { fontSize: font.size.xs, fontWeight: font.weight.semi, flexShrink: 1 },
-  dot: { width: space.sm, height: space.sm, borderRadius: radius.pill, backgroundColor: color.ok, marginRight: space.s },
-  note: { borderRadius: radius.m, paddingVertical: space.m, paddingHorizontal: space.ml, gap: space.xs },
-  noteText: { fontSize: font.size.base, lineHeight: font.size.base * lineHeight },
-  bold: { fontWeight: font.weight.bold },
-  semi: { fontWeight: font.weight.semi },
-  steps: { gap: space.xxs, marginTop: space.s },
-  stepNo: { width: stepBadge, height: stepBadge, borderRadius: radius.pill, borderWidth: border.thin, borderColor: color.edge, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
-  stepNoDone: { borderColor: color.ok, backgroundColor: color.ok },
-  stepNoText: { color: color.fg, fontSize: font.size.m, fontWeight: font.weight.bold },
-  stepNoTextDone: { color: color.okInk },
-  optional: { color: color.muted, fontWeight: font.weight.normal },
-  fieldMsg: { marginTop: space.s },
-  input: {
-    width: '100%',
-    paddingVertical: space.input,
-    paddingHorizontal: space.ml,
-    borderRadius: radius.m,
-    borderWidth: border.thin,
-    borderColor: color.edge,
-    backgroundColor: color.card,
-    color: color.fg,
-    fontSize: font.size.body,
-  },
-  inputBad: { borderColor: color.bad, borderWidth: border.outline },
-  seg: { flexDirection: 'row', gap: space.xs, padding: space.xs, backgroundColor: color.card2, borderRadius: radius.l },
-  segBtn: { flex: 1, paddingVertical: space.seg, paddingHorizontal: space.m, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: border.thin, borderColor: 'transparent' },
-  segOn: { backgroundColor: color.card, borderColor: color.brand },
-  segHover: { backgroundColor: color.card },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  choices: { gap: space.sm },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: space.ml, paddingVertical: space.m, paddingHorizontal: space.ml, borderRadius: radius.m, borderWidth: border.thin, borderColor: color.line, backgroundColor: color.card },
-  choiceOn: { backgroundColor: color.selected, borderColor: color.brand },
-  choiceDot: { width: space.l, height: space.l, borderRadius: radius.pill, borderWidth: border.outline, borderColor: color.muted, flexShrink: 0 },
-  choiceDotOn: { borderColor: color.brand, backgroundColor: color.brand },
-  choiceTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.ml },
-  choiceRight: { fontVariant: ['tabular-nums'] },
-  chip: { paddingVertical: space.s, paddingHorizontal: space.l, borderRadius: radius.pill, borderWidth: border.thin, borderColor: color.line, backgroundColor: color.card },
-  chipOn: { backgroundColor: color.fg, borderColor: color.fg },
-  chipText: { color: color.soft, fontSize: font.size.m, fontWeight: font.weight.semi },
-  chipTextOn: { color: color.bg },
-  block: { backgroundColor: color.card2, borderRadius: radius.m, paddingVertical: space.ml, paddingHorizontal: space.l, paddingRight: space.x5 + space.x4 },
-  blockText: { lineHeight: font.size.xs * font.monoLineHeight, color: color.fg },
-  copy: { position: 'absolute', top: space.s, right: space.s },
-  segText: { color: color.soft, fontSize: font.size.base, fontWeight: font.weight.semi, textAlign: 'center' },
-  segTextOn: { color: color.onSelected },
-  lineRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.l, paddingVertical: space.ml, borderTopWidth: border.thin, borderTopColor: color.line },
-  tableRow: { flexDirection: 'row', alignItems: 'center', gap: space.ml },
-  tableHead: { paddingHorizontal: space.xs, paddingBottom: space.sm, borderBottomWidth: border.thin, borderBottomColor: color.line },
-  tableHeadText: { color: color.muted, fontSize: font.size.s, fontWeight: font.weight.semi },
-  lineFirst: { borderTopWidth: 0, paddingTop: 0 },
-  scrim: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end', padding: space.ml },
-  scrimWide: { justifyContent: 'center', alignItems: 'center' },
-  sheet: { width: '100%', backgroundColor: color.card, borderWidth: border.thin, borderColor: color.line, borderRadius: radius.xl, padding: space.x3, gap: space.ml },
-  sheetWide: { maxWidth: gateWidth },
-  noMargin: { marginBottom: 0 },
-  meterRow: { flexDirection: 'row', alignItems: 'center', gap: space.ml, backgroundColor: color.card2, borderRadius: radius.m, paddingVertical: space.m, paddingHorizontal: space.ml },
-  meter: { flexDirection: 'row', alignItems: 'flex-end', gap: space.bar, height: meter.height },
-  bar: { width: space.s, borderRadius: radius.bar, backgroundColor: color.line },
-  barOn: { backgroundColor: color.ok },
-});
-
-const btn = StyleSheet.create({
-  primary: { backgroundColor: color.brand },
-  secondary: { backgroundColor: color.secondary },
-  danger: { backgroundColor: color.danger },
-  go: { backgroundColor: color.ok },
-  link: { backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: space.sm, borderRadius: radius.s },
-  outline: { backgroundColor: 'transparent', borderWidth: border.thin, borderColor: color.edge },
-});
-const btnText = StyleSheet.create({
-  primary: { color: color.onAccent },
-  secondary: { color: color.fg },
-  danger: { color: color.onDanger },
-  go: { color: color.okInk },
-  link: { color: color.link, textDecorationLine: 'underline' },
-  outline: { color: color.fg },
-});
-// Status colours: each state of a call has its own (format.ts picks the tone).
-const pill = StyleSheet.create({
-  neutral: { backgroundColor: color.pill },
-  ok: { backgroundColor: color.okSoft }, // talking to a person
-  hold: { backgroundColor: color.questionBg }, // on hold
-  info: { backgroundColor: color.infoBg }, // dialing, in the menu, incoming
-  alert: { backgroundColor: color.brand }, // needs you
-  done: { backgroundColor: 'transparent', borderColor: color.okLine }, // goal reached
-  bad: { backgroundColor: color.errBg }, // failed
-});
-const pillText = StyleSheet.create({
-  neutral: { color: color.soft },
-  ok: { color: color.okText },
-  hold: { color: color.questionInk },
-  info: { color: color.infoInk },
-  alert: { color: color.onAccent },
-  done: { color: color.okText },
-  bad: { color: color.err },
-});
-const note = StyleSheet.create({
-  hint: { backgroundColor: color.card2, borderRadius: radius.m, paddingVertical: space.ml, paddingHorizontal: space.l },
-  warn: { backgroundColor: color.questionBg, borderRadius: radius.m, paddingVertical: space.ml, paddingHorizontal: space.l },
-  saved: { backgroundColor: color.okSoft, borderWidth: border.thin, borderColor: color.okLine },
-  errsum: { backgroundColor: color.errBg, borderWidth: border.thin, borderColor: color.bad },
-  blocked: { backgroundColor: color.errBg, borderWidth: border.thin, borderColor: color.bad, borderRadius: radius.l, paddingHorizontal: space.l },
-});
-const noteText = StyleSheet.create({
-  hint: { color: color.soft },
-  warn: { color: color.questionInk, fontSize: font.size.m },
-  saved: { color: color.okText },
-  errsum: { color: color.err },
-  blocked: { color: color.blockedInk },
-});

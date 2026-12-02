@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, ApiError, type Config, type Mode, type NewCall, type Settings } from '../api';
 import { phone, toE164 } from '../format';
 import { useCallerId, useGo } from '../hooks';
-import { color, space, useWide } from '../theme';
 import { CallOptions, checkNumbers, MODE_OPTIONS, type Options } from './CallOptions';
 import { PROVIDER_COST } from './Providers';
-import { Button, Card, Field, Note, Segmented, Stack, SwitchRow, T, TextField, TextLink, text } from './ui';
+import { Button, Field, Note, PageHead, Section, Segmented, SwitchRow, T, TextField, TextLink } from './ui';
 import { VoicePicker } from './VoicePicker';
 
 type Errors = Partial<Record<keyof NewCall | keyof Options | 'form', string>>;
@@ -24,7 +23,6 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
   useEffect(() => {
     api.secrets().then((x) => setSecrets(x.secrets.map((y) => y.label)), () => {}); // none shown if this fails: the call can still ask
   }, []);
-  const wide = useWide();
   const go = useGo();
   const named = !!settings.name; // the server refuses a call without the profile name
   const callerId = useCallerId();
@@ -124,30 +122,26 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
   if (demoOnly && (!demo || keys.demo_calls_left <= 0)) return <KeysNeeded left={config.demo ? keys.demo_calls_left : 0} named={named} demo={!!config.demo} />;
 
   return (
-    <Card label="New call">
-      <Stack>
-        <View>
-          <T v="h1" level={2}>
-            New call
-          </T>
-          <T v="muted">Every option starts from your Settings.</T>
-        </View>
-        {!named && (
-          <Note kind="blocked" title="Add your name first.">
-            <T v="base" style={s.blockedText}>
-              The AI says it is calling on behalf of you, so it needs your name.
-            </T>
-            <TextLink label="Set your name" onPress={() => go('/settings?focus=name')} />
-          </Note>
-        )}
-        {demo && (
-          <Note kind="hint">
-            {`This is CallEnvoy's demo line: a test phone line that answers like a business, with a menu, a short hold, and a billing agent. Press Call now to try it.${
-              demoOnly ? ` It is free: ${keys.demo_calls_left} demo call${keys.demo_calls_left === 1 ? '' : 's'} left.` : ''
-            }`}
-          </Note>
-        )}
-        {count > 0 && <Note kind="errsum">{`Fix ${count} field${count > 1 ? 's' : ''} to place the call.`}</Note>}
+    // One column of fields, narrow enough to read: the page's title, who to call and why, then how it is handled.
+    <View className="max-w-read gap-6" role="region" aria-label="New call">
+      <PageHead title="New call">
+        <T v="muted">Every option starts from your Settings.</T>
+      </PageHead>
+      {!named && (
+        <Note kind="blocked" title="Add your name first.">
+          <Text className="font-body text-small text-danger-deep">The AI says it is calling on behalf of you, so it needs your name.</Text>
+          <TextLink label="Set your name" onPress={() => go('/settings?focus=name')} />
+        </Note>
+      )}
+      {demo && (
+        <Note kind="hint">
+          {`This is CallEnvoy's demo line: a test phone line that answers like a business, with a menu, a short hold, and a billing agent. Press Call now to try it.${
+            demoOnly ? ` It is free: ${keys.demo_calls_left} demo call${keys.demo_calls_left === 1 ? '' : 's'} left.` : ''
+          }`}
+        </Note>
+      )}
+      {count > 0 && <Note kind="errsum">{`Fix ${count} field${count > 1 ? 's' : ''} to place the call.`}</Note>}
+      <View className="gap-4">
         <TextField
           label="Number to call"
           value={f.to}
@@ -181,6 +175,8 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
           help="Added to the details in Settings for this call only."
           error={errors.facts}
         />
+      </View>
+      <Section title="Handling">
         <Segmented label="When a person answers" value={f.mode} options={MODE_OPTIONS} onChange={set('mode')} help={modeHelp} />
         {secrets.length && !demo ? (
           <Field label="This call may use" help="Your protected details. The call gives one you turn on here only when the business asks for it. For the others it asks you first.">
@@ -191,16 +187,16 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
             </View>
           </Field>
         ) : null}
-
         <Button
           label={more ? '▾ Fewer options' : '▸ More options (voice, recording, how to reach you)'}
           kind="link"
           expanded={more}
           onPress={() => setMore(!more)}
         />
-        {more && (
-          <Stack>
-            <Text style={text.subhead}>The call</Text>
+      </Section>
+      {more && (
+        <>
+          <Section title="The call">
             <TextField
               label="Menu tips"
               optional
@@ -229,7 +225,8 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
               help="From Settings when empty."
               error={errors.on_behalf_of}
             />
-            <Text style={text.subhead}>Hand-over</Text>
+          </Section>
+          <Section title="Hand-over">
             <TextField
               label="Also hand over when"
               optional
@@ -237,7 +234,7 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
               onChangeText={set('connect_when')}
               maxLength={300}
               placeholder="For example: if they need to speak to me"
-              help="Optional custom condition, in your words."
+              help="A condition of your own, in your words."
               error={errors.connect_when}
             />
             <CallOptions
@@ -249,18 +246,25 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
               perCall
               reachHelp={reachHelp}
             />
+          </Section>
+          <Section title="Voice">
             <VoicePicker label="AI voice" voices={config.voices} value={f.voice} onChange={set('voice')} />
-          </Stack>
-        )}
+          </Section>
+        </>
+      )}
 
+      <View className="gap-3 border-t border-line pt-4">
         {errors.form && <Note kind="errsum">{errors.form}</Note>}
         {needKeys && <TextLink label="Add your keys in Settings" onPress={() => go('/settings?focus=keys')} />}
-        <View style={[s.foot, wide && s.footWide]}>
-          <Button label={busy ? 'Calling...' : 'Call now'} size="big" busy={busy} disabled={!named} onPress={submit} full={!wide} />
+        {/* The button is as wide as the column on phones. */}
+        <View className="gap-3 md:flex-row md:items-center">
+          <View className="md:flex-none">
+            <Button label={busy ? 'Calling...' : 'Call now'} size="big" busy={busy} disabled={!named} onPress={submit} />
+          </View>
           <T v="fine">The number is dialed right away.</T>
         </View>
-      </Stack>
-    </Card>
+      </View>
+    </View>
   );
 }
 
@@ -268,39 +272,24 @@ export function CallForm({ config, settings, demo }: { config: Config; settings:
 function KeysNeeded({ left, named, demo }: { left: number; named: boolean; demo: boolean }) {
   const go = useGo();
   return (
-    <Card label="New call">
-      <Stack>
-        <View>
-          <T v="h1" level={2}>
-            {left > 0 ? 'Try the demo line first' : 'Add your keys to place calls'}
-          </T>
-          <T v="soft">
-            {left > 0
-              ? `You have ${left} free demo call${left === 1 ? '' : 's'}. The demo line is a test phone line with a menu, a short hold, and a billing agent. It shows a whole call in about two minutes.`
-              : demo
-                ? 'You have used your free demo calls.'
-                : 'Calls run on your own Twilio and OpenAI accounts. Save the two keys once, then call any US or Canada number.'}
-          </T>
-        </View>
-        <Note kind="hint">
-          <Text style={text.base}>
-            {demo ? 'Real numbers need your own Twilio and OpenAI keys. ' : ''}
-            {PROVIDER_COST}
-          </Text>
-        </Note>
-        {left > 0 && !named ? <T v="fine">Save your name first (on the Calls page, or in Settings): the AI says who it calls for.</T> : null}
-        <View style={s.choices}>
-          {left > 0 ? <Button label="Call the demo line" disabled={!named} onPress={() => go('/new?demo=1')} /> : null}
-          <Button label="Add my keys" kind={left > 0 ? 'secondary' : 'primary'} onPress={() => go('/settings?focus=keys')} />
-        </View>
-      </Stack>
-    </Card>
+    <View className="max-w-read gap-4" role="region" aria-label="New call">
+      <PageHead title={left > 0 ? 'Try the demo line first' : 'Add your keys to place calls'}>
+        <T v="soft">
+          {left > 0
+            ? `You have ${left} free demo call${left === 1 ? '' : 's'}. The demo line is a test phone line with a menu, a short hold, and a billing agent. It shows a whole call in about two minutes.`
+            : demo
+              ? 'You have used your free demo calls.'
+              : 'Calls run on your own Twilio and OpenAI accounts. Save the two keys once, then call any US or Canada number.'}
+        </T>
+      </PageHead>
+      <Note kind="hint">
+        {(demo ? 'Real numbers need your own Twilio and OpenAI keys. ' : '') + PROVIDER_COST}
+      </Note>
+      {left > 0 && !named ? <T v="fine">Save your name first (on the Calls page, or in Settings): the AI says who it calls for.</T> : null}
+      <View className="flex-row flex-wrap gap-3">
+        {left > 0 ? <Button label="Call the demo line" disabled={!named} onPress={() => go('/new?demo=1')} /> : null}
+        <Button label="Add my keys" kind={left > 0 ? 'secondary' : 'primary'} onPress={() => go('/settings?focus=keys')} />
+      </View>
+    </View>
   );
 }
-
-const s = StyleSheet.create({
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.ml },
-  foot: { gap: space.l },
-  footWide: { flexDirection: 'row', alignItems: 'center' },
-  blockedText: { color: color.blockedInk },
-});

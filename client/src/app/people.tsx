@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { PeopleCard } from '../components/People';
+import { People } from '../components/People';
 import { Screen } from '../components/ui';
 import { useSession } from '../hooks';
 
@@ -9,7 +9,7 @@ export default function PeopleScreen() {
   if (!me?.is_admin) return <Redirect href="/" />;
   return (
     <Screen>
-      <PeopleCard />
+      <People />
     </Screen>
   );
 }

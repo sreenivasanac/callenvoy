@@ -1,20 +1,21 @@
 // The owner panel: listen, join, take over, hand back, hang up (plan section 10, 10a).
 // The panel follows the server: it changes only on the server's state message or the call's long-poll.
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, type Call, type OwnerState } from '../api';
 import { phone } from '../format';
 import { LeaveGuardContext, useCalls, useLatest, useNow, useSettings } from '../hooks';
 import { guardLeave, micPermission, openAudio, watchMicPermission, type AudioLink } from '../platform/audio';
-import { border, color, countdownHeight, font, radius, space, useWide } from '../theme';
 import { secondsLeft } from './AlertBanner';
-import { AudioMeter, Button, Card, MicBlocked, Note, Sheet, T, text } from './ui';
+import { AudioMeter, Button, cx, MicBlocked, Note, Sheet, T } from './ui';
 
 type Link = 'off' | 'connecting' | 'open' | 'failed';
 const RECONNECT_TRIES = 3; // the server waits 5 s (OWNER_DROP_GRACE_SECONDS) before it hands back
 
-export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNumber: string | null }) {
-  const wide = useWide();
+/** The owner panel of a live call, as a hook that returns the panel. Its state and the audio link belong to the
+ *  component that calls it, so the panel can move in the layout (beside the transcript, above it) without the
+ *  call's audio being closed. Call it from a component that stays mounted for the whole call. */
+export function useOwnerControls(call: Call, callbackNumber: string | null): ReactNode {
   const now = useNow();
   const { acknowledged, acknowledge } = useCalls();
   const { settings } = useSettings();
@@ -221,36 +222,37 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
   const noPhone = !callbackNumber;
   const connecting = link === 'connecting';
 
+  // Apart from the other buttons, under a hairline: it ends the call for everyone. A sheet asks to confirm.
   const hangUpRow = (
-    <View style={s.actions}>
+    <View className="border-t border-line pt-3">
       <Button label={busy === 'hang_up' ? 'Hanging up...' : 'Hang up'} kind="danger" busy={busy === 'hang_up'} onPress={() => setConfirmHangUp(true)} />
-      <T v="fine" style={s.center}>
-        Asks you to confirm first.
-      </T>
     </View>
   );
   const countdown = pending ? (
-    <View>
+    <View className="gap-1.5">
       <View
-        style={s.countdown}
+        className="h-2 overflow-hidden rounded-full bg-line"
         role="progressbar"
         aria-label={phoneNext ? 'Time before your phone rings' : 'Time left to join'}
         aria-valuemin={0}
         aria-valuemax={alertMax.current.max || 1}
         aria-valuenow={left}
       >
-        <View style={[s.countdownFill, { width: `${Math.round((left / (alertMax.current.max || 1)) * 100)}%` }]} />
+        <View className="h-full bg-attn" style={{ width: `${Math.round((left / (alertMax.current.max || 1)) * 100)}%` }} />
       </View>
-      <Text style={[text.fine, s.countdownText]}>{phoneNext && !noPhone ? `Your phone rings in ${left} s` : `${left} s left`}</Text>
+      <T v="fine" className="text-ink-soft tabular-nums">
+        {phoneNext && !noPhone ? `Your phone rings in ${left} s` : `${left} s left`}
+      </T>
     </View>
   ) : null;
-  const stack = (children: ReactNode) => <View style={[s.buttons, wide && s.buttonsWide]}>{children}</View>;
+  // The panel is a narrow column at every width, so its buttons are stacked and as wide as it.
+  const stack = (children: ReactNode) => <View className="gap-2">{children}</View>;
 
   let body: ReactNode;
   if (state === 'on_call') {
     body = (
       <>
-        <T v="h2" style={s.h2}>
+        <T v="h2">
           You are on the call
         </T>
         <AudioMeter level={micLevel} label={muted ? 'Microphone muted' : 'Your microphone'} />
@@ -261,13 +263,13 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
               label={muted ? 'Unmute' : 'Mute'}
               kind="secondary"
               pressed={muted}
-              full={!wide}
+              full
               onPress={() => {
                 audio.current?.setMuted(!muted);
                 setMuted(!muted);
               }}
             />
-            <Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full={!wide} onPress={handBack} />
+            <Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full onPress={handBack} />
           </>,
         )}
         <Note kind="hint">Use headphones, so the other person does not hear an echo of themselves.</Note>
@@ -277,7 +279,7 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
   } else if (state === 'listening') {
     body = (
       <>
-        <T v="h2" style={s.h2}>
+        <T v="h2">
           You are listening
         </T>
         <AudioMeter level={callLevel} label="Call audio" />
@@ -290,9 +292,9 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
         )}
         {stack(
           <>
-            <Button label={busy === 'join' ? 'Taking over...' : 'Take over'} busy={busy === 'join'} disabled={micDenied} full={!wide} onPress={join} />
-            {micDenied && <Button label="Join by phone instead" kind="secondary" full={!wide} disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />}
-            <Button label="Stop listening" kind="secondary" full={!wide} onPress={stopListening} />
+            <Button label={busy === 'join' ? 'Taking over...' : 'Take over'} busy={busy === 'join'} disabled={micDenied} full onPress={join} />
+            {micDenied && <Button label="Join by phone instead" kind="secondary" full disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />}
+            <Button label="Stop listening" kind="secondary" full onPress={stopListening} />
           </>,
         )}
         {!micDenied && <T v="fine">Headphones recommended before you take over.</T>}
@@ -301,17 +303,17 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
   } else if (state === 'phone') {
     body = (
       <>
-        <T v="h2" style={s.h2}>
+        <T v="h2">
           {server.state === 'on_call' ? 'You are on the call by phone' : 'You are listening by phone'}
         </T>
         <T v="muted">{server.state === 'on_call' ? 'Press * on the phone, or hang up, to give the call back to the AI.' : 'Press 1 on the phone to take over.'}</T>
-        {server.state === 'on_call' && stack(<Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full={!wide} onPress={handBack} />)}
+        {server.state === 'on_call' && stack(<Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full onPress={handBack} />)}
       </>
     );
   } else if (state === 'ringing') {
     body = (
       <>
-        <T v="h2" style={s.h2}>
+        <T v="h2">
           Ringing your phone
         </T>
         <T v="muted">{`Answer ${callbackNumber ? phone(callbackNumber) : 'your phone'} and press 1 to join. You can also join here.`}</T>
@@ -322,31 +324,31 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
     const ringingHere = !!settings?.alert_sound && !acknowledged.has(call.id);
     body = (
       <>
-        <Text style={s.big}>A person is on the line</Text>
-        <Text style={text.soft}>{transfer ? 'The AI is keeping them company until you join.' : 'The AI carries on with the call. Listen in, or join.'}</Text>
+        <T v="h2">A person is on the line</T>
+        <T v="soft">{transfer ? 'The AI is keeping them company until you join.' : 'The AI carries on with the call. Listen in, or join.'}</T>
         {countdown}
         <Button label={connecting && busy === 'join' ? 'Connecting audio...' : 'Join now'} kind="go" size="big" busy={busy === 'join'} onPress={join} />
         {stack(
           <>
-            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen first'} kind="secondary" full={!wide} busy={busy === 'listen'} onPress={listen} />
-            <Button label="Ring my phone instead" kind="secondary" full={!wide} disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />
+            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen first'} kind="secondary" full busy={busy === 'listen'} onPress={listen} />
+            <Button label="Ring my phone instead" kind="secondary" full disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />
           </>,
         )}
-        {ringingHere && <Button label="Stop ringing" kind="secondary" size="small" onPress={() => acknowledge(call.id)} />}
+        {ringingHere && <Button label="Stop ringing" kind="outline" full onPress={() => acknowledge(call.id)} />}
         <T v="fine">{noPhone ? 'Add a callback number in Settings to be rung by phone.' : `Headphones recommended. Your phone is ${phone(callbackNumber!)}.`}</T>
       </>
     );
   } else {
     body = (
       <>
-        <T v="h2" style={s.h2}>
+        <T v="h2">
           Listen or join
         </T>
         <T v="muted">The AI is handling the call. Nobody on the call hears you while you listen.</T>
         {stack(
           <>
-            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen'} full={!wide} busy={busy === 'listen'} onPress={listen} />
-            <Button label={connecting && busy === 'join' ? 'Connecting audio...' : 'Join now'} kind="secondary" full={!wide} busy={busy === 'join'} onPress={join} />
+            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen'} full busy={busy === 'listen'} onPress={listen} />
+            <Button label={connecting && busy === 'join' ? 'Connecting audio...' : 'Join now'} kind="secondary" full busy={busy === 'join'} onPress={join} />
           </>,
         )}
       </>
@@ -354,19 +356,17 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
   }
 
   return (
-    <Card label="You" style={[s.panel, state === 'alerting' && s.alerting]}>
+    <View role="region" aria-label="You" className={cx('gap-3', state === 'alerting' && 'rounded-box border border-attn bg-attn-soft p-4')}>
       {body}
       {link === 'failed' && (
         <Note kind="errsum">
-          <Text style={[text.base, { color: color.err }]}>{error ?? 'The call audio was cut off.'}</Text>
+          <T v="err">{error ?? 'The call audio was cut off.'}</T>
           <Button label="Try again" kind="secondary" size="small" onPress={() => void connect(false)} />
         </Note>
       )}
       {moved && link === 'off' && <Note kind="hint">The call moved to your phone or another tab.</Note>}
       {link !== 'failed' && error ? (
-        <Text role="alert" style={text.err}>
-          {error}
-        </Text>
+        <T v="err">{error}</T>
       ) : null}
       {hangUpRow}
 
@@ -381,20 +381,6 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
         <Button label="Hang up" kind="danger" full onPress={hangUp} />
         <Button label="Keep the call" kind="secondary" full onPress={() => setConfirmHangUp(false)} />
       </Sheet>
-    </Card>
+    </View>
   );
 }
-
-const s = StyleSheet.create({
-  panel: { gap: space.ml },
-  alerting: { borderColor: color.brand, borderWidth: border.outline }, // calm, but the one accent-framed thing on the page
-  h2: { marginBottom: 0 },
-  big: { fontFamily: font.display, color: color.fg, fontSize: font.size.h2, fontWeight: font.weight.bold },
-  buttons: { gap: space.sm },
-  buttonsWide: { flexDirection: 'row', flexWrap: 'wrap' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  center: { alignSelf: 'center' },
-  countdown: { height: countdownHeight, backgroundColor: color.line, borderRadius: radius.pill, overflow: 'hidden' },
-  countdownFill: { height: '100%', backgroundColor: color.brand },
-  countdownText: { marginTop: space.s, color: color.soft, fontVariant: ['tabular-nums'] },
-});
