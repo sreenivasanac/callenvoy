@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F7F3EC",
+    "backgroundColor": "#FFFFFF",
     "web": {
       "output": "single",
       "favicon": "./assets/favicon.png"

@@ -5,38 +5,14 @@ import { api, ApiError, type Call, type Line, type Mode, type Question } from '.
 import { callSeconds, clock, costText, duration, ENDED_BY, lineAt, mergeLines, modeLine, money, phone, RESULT_TEXT, statusLabel, stepIndex, when } from '../format';
 import { useNow } from '../hooks';
 import { focusRingProps } from '../platform/focus';
-import { DIR } from '../platform/head';
 import { space, transcriptHeight } from '../theme';
 import { CallLine } from './CallLine';
 import { StatusBadge } from './CallList';
 import { RecordingPlayer, usePlayer, type PlayerControl } from './RecordingPlayer';
-import { Button, Card, cx, Disclosure, LiveDot, Note, Section, Segmented, SwitchRow, T, TextField } from './ui';
+import { Button, cx, Disclosure, Fact, LiveDot, Note, Section, Segmented, SwitchRow, T, TextField } from './ui';
 
 const HAND_SCROLL_PAUSE_MS = 5000; // no automatic scrolling this long after the reader scrolled the transcript
 const AUTO_SCROLL_MS = 1000; // scroll events this soon after an automatic scroll are not the reader's
-
-/** A part of the call page. Direction A: a panel. Direction B: a section under a hairline. (Trial.) */
-function Block({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
-  return DIR === 'b' ? (
-    <Section label={label} className={className}>
-      {children}
-    </Section>
-  ) : (
-    <Card label={label} className={cx('gap-3', className)}>
-      {children}
-    </Card>
-  );
-}
-
-/** One fact: a name on the left, its value on the right, a hairline above. */
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <View className="flex-row gap-3.5 border-t border-line py-2">
-      <Text className="w-2/5 max-w-44 shrink font-body text-small text-ink-muted">{name}</Text>
-      <View className="flex-1">{typeof children === 'string' ? <Text className="font-body text-small text-ink tabular-nums">{children}</Text> : children}</View>
-    </View>
-  );
-}
 
 /** Who was called, the state of the call and its length; while it runs, also the goal and the call line. */
 export function CallHeader({ call }: { call: Call }) {
@@ -49,8 +25,8 @@ export function CallHeader({ call }: { call: Call }) {
       <View className="gap-3 md:flex-row md:items-start md:justify-between">
         <View className="min-w-0 flex-1 gap-1">
           <T v="h1">{call.business}</T>
-          {/* B shows these facts in the side panel on wide screens. */}
-          <View className={cx('flex-row flex-wrap gap-x-4 gap-y-0.5', DIR === 'b' && 'lg:hidden')}>
+          {/* On wide screens these facts are in the side panel (CallDetails). */}
+          <View className="flex-row flex-wrap gap-x-4 gap-y-0.5 lg:hidden">
             {meta.map((m) => (
               <Text key={m} className="font-body text-small text-ink-muted tabular-nums">
                 {m}
@@ -58,8 +34,8 @@ export function CallHeader({ call }: { call: Call }) {
             ))}
           </View>
         </View>
-        <View className="flex-row flex-wrap items-center gap-3 md:flex-col md:items-end md:gap-1.5 dirb:md:flex-row-reverse dirb:md:items-center dirb:md:gap-4">
-          <Text className="font-num text-title font-bold text-ink tabular-nums" aria-label="Call length">
+        <View className="flex-row flex-wrap items-center gap-3 md:flex-row-reverse md:gap-4">
+          <Text className="font-mono text-title font-medium text-ink tabular-nums" aria-label="Call length">
             {duration(callSeconds(call, now))}
           </Text>
           <StatusBadge call={call} />
@@ -71,7 +47,7 @@ export function CallHeader({ call }: { call: Call }) {
         <>
           <View className="max-w-read gap-1">
             <T>{call.goal}</T>
-            <View className={cx('gap-1', DIR === 'b' && 'lg:hidden')}>
+            <View className="gap-1 lg:hidden">
               <T v="fine">{modeLine(call)}</T>
               {call.secrets_allowed?.length ? <T v="fine">{`May use: ${call.secrets_allowed.join(', ')}`}</T> : null}
             </View>
@@ -106,7 +82,7 @@ export function CallRecording({ call }: { call: Call }) {
   if (rec) return <PlayerTranscript call={call} url={rec.url} seconds={rec.duration_seconds} />;
   const note = !call.recorded ? (
     <T v="muted">
-      <Text className="font-bold text-ink">Not recorded.</Text> Recording was off for this call.
+      <Text className="font-semibold text-ink">Not recorded.</Text> Recording was off for this call.
     </T>
   ) : (call.talk_seconds ?? 0) > 0 ? (
     <T v="muted">The recording is still being processed. It shows here in a minute or two.</T>
@@ -152,7 +128,7 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
       ref={ref}
       className={bare ? undefined : 'border-t border-line'}
       style={{ maxHeight: height ?? transcriptHeight }}
-      contentContainerClassName={cx('py-3.5 pr-3', DIR === 'b' ? 'gap-0.5' : 'gap-2.5')} // room for the scroll bar
+      contentContainerClassName="gap-0.5 py-3.5 pr-3" // room for the scroll bar
       role="log"
       aria-live={call.finished ? undefined : 'polite'}
       aria-label={call.finished ? 'Transcript' : heading}
@@ -181,7 +157,7 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
   );
   if (bare) return log;
   return (
-    <Block label={heading}>
+    <Section label={heading}>
       <View className="flex-row items-baseline justify-between gap-3">
         <T v="h2" level={level}>
           {heading}
@@ -197,50 +173,37 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
       </View>
       {top}
       {log}
-    </Block>
+    </Section>
   );
 }
 
-const WHO_B = { them: 'text-ink', ai: 'text-accent-ink', owner: 'text-attn-ink' } as const;
-const BUBBLE_A = { them: 'self-start bg-them', ai: 'self-end bg-ai', owner: 'self-end bg-live-soft' } as const;
+const WHO = { them: 'text-ink', ai: 'text-accent-ink', owner: 'text-attn-ink' } as const;
 
-/** One transcript line. A: a bubble, the other side on the left, the AI and the user on the right.
- *  B: a row as in a script: time, who, what was said. */
+/** One transcript line, as in a script: time, who, what was said (who and time above the words on phones). */
 function LineView({ line, them, start, now, onJump }: { line: Line; them: string; start: number; now: boolean; onJump?: () => void }) {
   if (line.who === 'event')
     return (
-      <View className={DIR === 'b' ? 'px-2 py-1 md:pl-39' : 'self-center px-2'}>
-        <Text className={cx('font-body text-small text-ink-muted', DIR !== 'b' && 'text-center')}>{line.text}</Text>
+      // In line with what was said: 8 (padding) + 44 (time) + 12 + 80 (who) + 12.
+      <View className="px-2 py-1 md:pl-39">
+        <Text className="font-body text-small text-ink-muted">{line.text}</Text>
       </View>
     );
   const who = line.who === 'them' ? them : line.who === 'ai' ? 'AI' : 'You';
   const t = Date.parse(line.t);
   // Time from the start of the recording when known, else from the start of the call.
   const at = line.at != null ? duration(line.at) : Number.isNaN(t) ? null : duration((t - start) / 1000);
-  const body =
-    DIR === 'b' ? (
-      <>
-        <View className="flex-row gap-3 md:contents">
-          <Text className="font-num text-caption text-ink-muted tabular-nums md:w-11 md:pt-0.5">{at ?? ''}</Text>
-          <Text className={cx('font-body text-caption font-semibold md:w-20 md:pt-0.5', WHO_B[line.who])} numberOfLines={1}>
-            {who}
-          </Text>
-        </View>
-        <Text className="font-body text-body text-ink md:flex-1">{line.text}</Text>
-      </>
-    ) : (
-      <>
-        <Text className="font-body text-caption font-bold text-ink-soft">
+  const body = (
+    <>
+      <View className="flex-row gap-3 md:contents">
+        <Text className="font-mono text-caption text-ink-muted tabular-nums md:w-11 md:pt-0.5">{at ?? ''}</Text>
+        <Text className={cx('font-body text-caption font-semibold md:w-20 md:pt-0.5', WHO[line.who])} numberOfLines={1}>
           {who}
-          {at ? <Text className="font-normal text-ink-muted tabular-nums">{'  ' + at}</Text> : null}
         </Text>
-        <Text className="font-body text-small text-ink">{line.text}</Text>
-      </>
-    );
-  const box =
-    DIR === 'b'
-      ? cx('gap-0.5 rounded-control border border-transparent px-2 py-1.5 md:flex-row md:gap-3', now && 'bg-accent-soft')
-      : cx('max-w-5/6 rounded-box border px-3 py-2', BUBBLE_A[line.who], now ? 'border-accent' : 'border-transparent');
+      </View>
+      <Text className="font-body text-body text-ink md:flex-1">{line.text}</Text>
+    </>
+  );
+  const box = cx('gap-0.5 rounded-control border border-transparent px-2 py-1.5 md:flex-row md:gap-3', now && 'bg-accent-soft');
   if (!onJump) return <View className={box}>{body}</View>;
   return (
     <Pressable
@@ -262,7 +225,7 @@ function NeedsYou({ label, question, children }: { label: string; question: stri
     <View className="gap-3 rounded-box border border-attn bg-attn-soft p-4 md:p-5" role="region" aria-label={label}>
       <View className="flex-row items-start gap-3">
         <View className="mt-2 size-2.5 flex-none animate-waits rounded-full bg-attn motion-reduce:animate-none" aria-hidden />
-        <Text role="alert" className="flex-1 font-display text-heading font-bold text-ink">
+        <Text role="alert" className="flex-1 font-display text-heading font-semibold text-ink">
           {question}
         </Text>
       </View>
@@ -413,7 +376,7 @@ export function OutcomeCard({ call, level }: { call: Call; level?: 3 }) {
       {o?.summary ? <T>{o.summary}</T> : null}
       {e?.follow_up ? (
         <T>
-          <Text className="font-bold">Next: </Text>
+          <Text className="font-semibold">Next: </Text>
           {e.follow_up}
         </T>
       ) : null}
@@ -474,7 +437,7 @@ export function CallFacts({ call }: { call: Call }) {
         <Section title="Questions asked">
           {call.answered_questions.map((q) => (
             <View key={q.id} className="gap-0.5">
-              <T v="base" className="font-bold">
+              <T v="base" className="font-semibold">
                 {q.question}
               </T>
               <T v="base" className="text-ink-soft">

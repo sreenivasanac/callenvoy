@@ -8,169 +8,56 @@
 
 @import "nativewind/theme";
 
-/* ---- Raw values. Light first, dark when the device asks for it. ---- */
-
-/* Direction A, "warm paper": the default. */
+/* ---- Raw values. Light first, dark when the device asks for it. ----
+   The look is an operator's console: cool neutrals, and the phone's own colours for what a call can do
+   (green answers and acts, amber waits for you, red hangs up). */
 :root {
-  --page: #F7F3EC; /* the page: warm off-white paper */
-  --surface: #FFFFFF; /* panels, inputs, the menu */
-  --sunken: #F1ECE3; /* inset areas: code, hover, the meter */
-  --line: #E4DDD1; /* hairlines between things */
-  --edge: #8F867A; /* the border of a control (3:1 on white) */
-  --ink: #1A1F2B;
-  --ink-soft: #39404E; /* secondary body text */
-  --ink-muted: #5C6370; /* helper text (AA on page and on surface) */
-  --link: #2536C4;
-  --accent: #2A3BD8; /* the one accent: primary buttons, the selected thing */
-  --on-accent: #FFFFFF;
-  --accent-soft: #E3E7FD; /* selected tab or choice, the transcript line that plays */
-  --accent-ink: #1B2AA6;
-  --attn: #2A3BD8; /* "this waits for you": the alert, a question, a call that needs you */
-  --on-attn: #FFFFFF;
-  --attn-soft: #EEF0FE;
-  --attn-ink: #1B2AA6;
-  --control: #E9E3D8; /* secondary button, neutral pill, switch off */
-  --live: #1C7C4A; /* talking / live, the answer button, meter bars */
-  --on-live: #FFFFFF;
-  --live-soft: #E1F2E7;
-  --live-line: #9FD2B3;
-  --live-ink: #17603A;
-  --hold: #B7791F; /* on hold */
-  --hold-soft: #FBEFD3;
-  --hold-ink: #74480A;
-  --danger: #B3261E; /* hang up, delete */
-  --on-danger: #FFFFFF;
-  --danger-soft: #FCE9E6;
-  --danger-line: #C4352B;
-  --danger-ink: #A82A21;
-  --danger-deep: #7E211A;
-  --info: #2F6FA8; /* dialing, in the menu, an incoming call */
-  --info-soft: #E2ECF6;
-  --info-ink: #234C73;
-  --them: #F3EFE8; /* transcript: what the other side said */
-  --ai: #E3E7FD; /* transcript: what the AI said */
-  --scrim: rgba(26, 31, 43, 0.45);
-  --bar: rgba(247, 243, 236, 0.92);
-  --shadow: rgba(60, 45, 20, 0.10);
-  --thumb: #FFFFFF; /* the knob of a switch, in both themes */
-
-  --face-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
-  --face-body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --face-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --face-num: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif; /* call timers */
-
-  --fs-title: 28px;
-  --fs-heading: 19px;
-  --fs-body: 16px;
-  --fs-small: 14px;
-  --fs-caption: 13px;
-  --r-control: 10px; /* buttons, inputs */
-  --r-box: 14px; /* panels, the sheet */
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #151412;
-    --surface: #1E1D1A;
-    --sunken: #272622;
-    --line: #34322D;
-    --edge: #7A756B;
-    --ink: #F2EFE9;
-    --ink-soft: #D3CFC6;
-    --ink-muted: #A9A49A;
-    --link: #A3ACFF;
-    --accent: #98A2FF;
-    --on-accent: #0E1030;
-    --accent-soft: #272B57;
-    --accent-ink: #D3D8FF;
-    --attn: #98A2FF;
-    --on-attn: #0E1030;
-    --attn-soft: #1F2140;
-    --attn-ink: #D3D8FF;
-    --control: #33312C;
-    --live: #5FD08F;
-    --on-live: #062313;
-    --live-soft: #15301F;
-    --live-line: #2C6B48;
-    --live-ink: #A6E3BF;
-    --hold: #E0B050;
-    --hold-soft: #3A2C0D;
-    --hold-ink: #F1D08C;
-    --danger: #E8776B;
-    --on-danger: #2A0906;
-    --danger-soft: #3B1C18;
-    --danger-line: #F08A7E;
-    --danger-ink: #FFA89E;
-    --danger-deep: #FFD2CC;
-    --info: #7DB7E8;
-    --info-soft: #1C2E40;
-    --info-ink: #B9D6F0;
-    --them: #2A2925;
-    --ai: #272B57;
-    --scrim: rgba(0, 0, 0, 0.6);
-    --bar: rgba(21, 20, 18, 0.92);
-    --shadow: rgba(0, 0, 0, 0.4);
-  }
-}
-
-/* Direction B, "operator console": cool neutrals, the phone's own colours (green answers, red hangs up, amber
-   waits), IBM Plex with mono numerals, tighter and squarer. Trial only: the direction not chosen is deleted. */
-:root[data-dir="b"] {
-  --page: #FFFFFF;
-  --surface: #FFFFFF;
-  --sunken: #F3F5F4;
-  --line: #E2E6E3;
-  --edge: #868E89;
+  --page: #FFFFFF; /* the page */
+  --surface: #FFFFFF; /* inputs, the menu, a selected row */
+  --sunken: #F3F5F4; /* the side navigation, inset areas, hover */
+  --line: #E2E6E3; /* hairlines between things */
+  --edge: #868E89; /* the border of a control (3:1 on the page) */
   --ink: #121614;
-  --ink-soft: #36403B;
-  --ink-muted: #5C6661;
+  --ink-soft: #36403B; /* secondary body text */
+  --ink-muted: #5C6661; /* helper text, facts' names (AA on page and on sunken) */
   --link: #0B6B43;
-  --accent: #0E7A4D;
+  --accent: #0E7A4D; /* the one accent: primary buttons, the selected thing */
   --on-accent: #FFFFFF;
-  --accent-soft: #DDF3E7;
+  --accent-soft: #DDF3E7; /* selected tab or choice, the transcript line that plays */
   --accent-ink: #0A5637;
-  --attn: #B45309;
+  --attn: #B45309; /* "this waits for you": the alert, a question, a call that needs you */
   --on-attn: #FFFFFF;
   --attn-soft: #FCF1DC;
   --attn-ink: #7A3A06;
-  --control: #ECEFED;
-  --live: #0E7A4D;
+  --control: #ECEFED; /* secondary button, switch off */
+  --live: #0E7A4D; /* talking / live, the answer button, meter bars */
   --on-live: #FFFFFF;
   --live-soft: #DDF3E7;
   --live-line: #9CD4B6;
   --live-ink: #0A5637;
-  --hold: #A16207;
+  --hold: #A16207; /* on hold */
   --hold-soft: #FBF0D5;
   --hold-ink: #6B4406;
-  --danger: #C0362C;
+  --danger: #C0362C; /* hang up, delete */
   --on-danger: #FFFFFF;
   --danger-soft: #FCE9E6;
   --danger-line: #C0362C;
   --danger-ink: #A22A21;
   --danger-deep: #7E211A;
-  --info: #2F6FA8;
+  --info: #2F6FA8; /* dialing, in the menu, an incoming call */
   --info-soft: #E4EDF5;
   --info-ink: #234C73;
-  --them: #F3F5F4;
-  --ai: #E9F5EE;
   --scrim: rgba(18, 22, 20, 0.45);
   --bar: rgba(255, 255, 255, 0.92);
   --shadow: rgba(18, 22, 20, 0.10);
+  --thumb: #FFFFFF; /* the knob of a switch, in both themes */
 
   --face-display: 'IBM Plex Sans', system-ui, sans-serif;
   --face-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --face-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --face-num: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --fs-title: 22px;
-  --fs-heading: 16px;
-  --fs-body: 15px;
-  --fs-small: 14px;
-  --fs-caption: 13px;
-  --r-control: 6px;
-  --r-box: 8px;
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-dir="b"] {
+  :root {
     --page: #0E1110;
     --surface: #151918;
     --sunken: #1B201E;
@@ -206,8 +93,6 @@
     --info: #7DB7E8;
     --info-soft: #1A2B3B;
     --info-ink: #B9D6F0;
-    --them: #1B201E;
-    --ai: #14261C;
     --scrim: rgba(0, 0, 0, 0.6);
     --bar: rgba(14, 17, 16, 0.92);
     --shadow: rgba(0, 0, 0, 0.45);
@@ -254,8 +139,6 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-info-ink: var(--info-ink);
-  --color-them: var(--them);
-  --color-ai: var(--ai);
   --color-scrim: var(--scrim);
   --color-bar: var(--bar);
 
@@ -263,34 +146,33 @@
   --font-display: var(--face-display);
   --font-body: var(--face-body);
   --font-mono: var(--face-mono);
-  --font-num: var(--face-num);
 
-  /* Type roles. `display` is the product page's headline only. */
+  /* Type roles. `display` is the product page's headline only. Two weights: 400 and 600. */
   --text-*: initial;
-  --text-display: 60px;
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -1.5px;
-  --text-title: var(--fs-title);
-  --text-title--line-height: 1.15;
-  --text-title--letter-spacing: -0.4px;
-  --text-heading: var(--fs-heading);
-  --text-heading--line-height: 1.3;
-  --text-body: var(--fs-body);
+  --text-display: 52px;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -1.2px;
+  --text-title: 22px;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.2px;
+  --text-heading: 16px;
+  --text-heading--line-height: 1.35;
+  --text-body: 15px;
   --text-body--line-height: 1.55;
-  --text-small: var(--fs-small);
+  --text-small: 14px;
   --text-small--line-height: 1.5;
-  --text-caption: var(--fs-caption);
+  --text-caption: 13px;
   --text-caption--line-height: 1.4;
 
   --radius-*: initial;
   --radius-bar: 2px;
-  --radius-control: var(--r-control);
-  --radius-inner: calc(var(--r-control) - 4px); /* a part inside a control that has 4 px of padding */
-  --radius-box: var(--r-box);
+  --radius-control: 6px; /* buttons, inputs, rows that react */
+  --radius-inner: 2px; /* a part inside a control that has 4 px of padding */
+  --radius-box: 8px; /* panels, the sheet, the menu */
   --radius-full: 999px;
 
   /* Widths: the page column, a column of running text (under 80 characters a line), the sign-in panel and
-     sheets, the side panel of the call view, the console's side navigation (direction B). */
+     sheets, the side panel of the call view, the console's side navigation. */
   --container-*: initial;
   --container-content: 1080px;
   --container-read: 680px;
@@ -301,16 +183,19 @@
   --shadow-*: initial;
   --shadow-pop: 0 8px 24px var(--shadow); /* things that float: the account menu, the sheet */
 
-  /* The slow pulse on the dot of something that waits for the user. */
+  /* Motion. Three in the whole product: the slow pulse on the dot of something that waits for the user, the short
+     rise of something that opens above the page (a sheet, the menu), and the 150 ms fade of a control under the
+     pointer (transition-opacity on the control). All off with reduced motion. */
   --animate-waits: ce-pulse 1.6s ease-out infinite;
+  --animate-rise: ce-rise 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  @keyframes ce-rise {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  }
   @keyframes ce-pulse {
     0%, 100% { box-shadow: 0 0 0 0 var(--attn); }
     50% { box-shadow: 0 0 0 6px transparent; }
   }
 }
-
-/* Classes that apply in direction B only (trial; removed with the direction that is not chosen). */
-@custom-variant dirb (&:where([data-dir="b"] *));
 
 /* ---- Page-wide rules ---- */
 html { -webkit-font-smoothing: antialiased; }

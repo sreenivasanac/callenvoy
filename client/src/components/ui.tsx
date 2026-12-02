@@ -22,10 +22,12 @@ import { color, font, lineHeight, meter, space } from '../theme';
 /** Joins class names; false, null and undefined are left out. */
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
-/** Scrolling page body: a centred column. `footer` stays below the scrolling part (always in view). */
-export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+/** Scrolling page body: a column of at most 1080 px. In the console it starts at the left, next to the
+ *  navigation; `center` puts it in the middle (the public pages, which have no side navigation).
+ *  `footer` stays below the scrolling part (always in view). */
+export function Screen({ children, footer, center }: { children: ReactNode; footer?: ReactNode; center?: boolean }) {
   const body = (
-    <ScrollView className="flex-1" contentContainerClassName="w-full max-w-content self-center gap-6 px-4 pt-6 pb-12 md:px-6 md:pt-8" role="main">
+    <ScrollView className="flex-1" contentContainerClassName={cx('w-full max-w-content gap-6 px-4 pt-6 pb-12 md:px-6 lg:px-8', center && 'self-center')} role="main">
       <AlertBanner />
       {children}
     </ScrollView>
@@ -37,6 +39,29 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
     </View>
   ) : (
     body
+  );
+}
+
+/** The top of a page: its title, and what can be done on the page at the right (below the title on phones). */
+export function PageHead({ title, right, children }: { title: string; right?: ReactNode; children?: ReactNode }) {
+  return (
+    <View className="gap-1">
+      <View className="gap-3 md:flex-row md:items-center md:justify-between">
+        <T v="h1">{title}</T>
+        {right}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** One fact: a name on the left, its value on the right, a hairline above. */
+export function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <View className="flex-row gap-3.5 border-t border-line py-2">
+      <Text className="w-2/5 max-w-44 shrink font-body text-small text-ink-muted">{name}</Text>
+      <View className="flex-1">{typeof children === 'string' ? <Text className="font-body text-small text-ink tabular-nums">{children}</Text> : children}</View>
+    </View>
   );
 }
 
@@ -95,10 +120,10 @@ export function Cell({ children }: { children: ReactNode }) {
 // The type roles (global.css): display, title, heading, body, small, caption. The names on the left are the
 // variants screens ask for.
 const TEXT = {
-  hero: 'font-display text-display font-extrabold text-ink',
-  h1: 'font-display text-title font-bold text-ink',
-  h2: 'font-display text-heading font-bold text-ink',
-  h3: 'font-body text-body font-bold text-ink',
+  hero: 'font-display text-display font-semibold text-ink',
+  h1: 'font-display text-title font-semibold text-ink',
+  h2: 'font-display text-heading font-semibold text-ink',
+  h3: 'font-body text-body font-semibold text-ink',
   body: 'font-body text-body text-ink',
   base: 'font-body text-small text-ink',
   m: 'font-body text-small text-ink',
@@ -109,8 +134,8 @@ const TEXT = {
   err: 'font-body text-small text-danger-ink',
   link: 'font-body text-small font-semibold text-link underline',
   mono: 'font-mono text-caption text-ink-soft',
-  brand: 'font-display text-heading font-extrabold text-ink',
-  subhead: 'font-body text-small font-bold text-ink',
+  brand: 'font-display text-heading font-semibold text-ink',
+  subhead: 'font-body text-small font-semibold text-ink',
 } as const;
 type TVariant = keyof typeof TEXT;
 
@@ -222,40 +247,32 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
 /** Spread on a View: the slow pulse of something that waits for the user (global.css; off with reduced motion). */
 export const PULSE = { dataSet: { pulse: 'on' } } as object;
 
-// Status marks: each state of a call has its own tone (format.ts picks it). A: a soft pill. B: a dot and the word.
-const PILL: Record<Tone, string> = {
-  neutral: 'border-transparent bg-control',
-  ok: 'border-transparent bg-live-soft', // talking to a person
-  hold: 'border-transparent bg-hold-soft', // on hold
-  info: 'border-transparent bg-info-soft', // dialing, in the menu, incoming
-  alert: 'border-transparent bg-attn', // needs you
-  done: 'border-live-line', // goal reached
-  bad: 'border-transparent bg-danger-soft', // failed
-};
-const PILL_TEXT: Record<Tone, string> = {
+// Status marks: a dot and a word. Each state of a call has its own tone (format.ts picks it).
+const MARK: Record<Tone, string> = {
   neutral: 'text-ink-soft',
-  ok: 'text-live-ink',
-  hold: 'text-hold-ink',
-  info: 'text-info-ink',
-  alert: 'text-on-attn dirb:text-attn-ink',
-  done: 'text-live-ink',
-  bad: 'text-danger-ink',
+  ok: 'text-live-ink', // talking to a person
+  hold: 'text-hold-ink', // on hold
+  info: 'text-info-ink', // dialing, in the menu, incoming
+  alert: 'text-attn-ink', // needs you
+  done: 'text-live-ink', // goal reached
+  bad: 'text-danger-ink', // failed
 };
 const DOT: Record<Tone, string> = {
   neutral: 'bg-ink-muted',
   ok: 'bg-live',
   hold: 'bg-hold',
   info: 'bg-info',
-  alert: 'bg-on-attn dirb:bg-attn',
+  alert: 'bg-attn',
   done: 'bg-live',
   bad: 'bg-danger',
 };
 
+/** A status mark. `live`: the state is going on now; one that waits for the user (tone alert) pulses. */
 export function Pill({ label, tone = 'neutral', live }: { label: string; tone?: Tone; live?: boolean }) {
   return (
-    <View className={cx('max-w-full flex-row items-center self-start rounded-full border px-2.5 py-0.5 dirb:border-0 dirb:bg-transparent dirb:px-0', PILL[tone])}>
-      <View className={cx('mr-1.5 size-2 flex-none rounded-full', DOT[tone], !live && 'hidden dirb:flex')} aria-hidden {...(live && tone === 'alert' ? PULSE : null)} />
-      <Text className={cx('shrink font-body text-caption font-semibold', PILL_TEXT[tone])}>{label}</Text>
+    <View className="max-w-full flex-row items-center self-start">
+      <View className={cx('mr-1.5 size-2 flex-none rounded-full', DOT[tone])} aria-hidden {...(live && tone === 'alert' ? PULSE : null)} />
+      <Text className={cx('shrink font-body text-caption font-semibold', MARK[tone])}>{label}</Text>
     </View>
   );
 }
@@ -286,7 +303,7 @@ export function Note({ kind, children, title }: { kind: NoteKind; children?: Rea
   const words = cx('font-body text-small', NOTE_TEXT[kind]);
   return (
     <View className={cx('gap-1 rounded-control px-3 py-2.5', NOTE[kind])} role={role}>
-      {title ? <Text className={cx(words, 'font-bold', kind === 'blocked' && 'text-danger-ink')}>{title}</Text> : null}
+      {title ? <Text className={cx(words, 'font-semibold', kind === 'blocked' && 'text-danger-ink')}>{title}</Text> : null}
       {typeof children === 'string' ? <Text className={words}>{children}</Text> : children}
     </View>
   );
@@ -296,7 +313,7 @@ export function Note({ kind, children, title }: { kind: NoteKind; children?: Rea
 export function StepNumber({ n, done }: { n: number; done?: boolean }) {
   return (
     <View className={cx('size-7 flex-none items-center justify-center rounded-full border', done ? 'border-live bg-live' : 'border-edge bg-surface')} aria-hidden>
-      <Text className={cx('font-body text-small font-bold', done ? 'text-on-live' : 'text-ink')}>{n}</Text>
+      <Text className={cx('font-body text-small font-semibold', done ? 'text-on-live' : 'text-ink')}>{n}</Text>
     </View>
   );
 }
@@ -612,7 +629,7 @@ export function Sheet({ title, visible, onClose, children }: { title: string; vi
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="none">
       <View className="flex-1 justify-end bg-scrim p-3 md:items-center md:justify-center">
-        <View className="w-full gap-3 rounded-box border border-line bg-surface p-6 shadow-pop md:max-w-gate" role="dialog" aria-modal aria-labelledby={id}>
+        <View className="w-full animate-rise gap-3 rounded-box border border-line bg-surface p-6 shadow-pop motion-reduce:animate-none md:max-w-gate" role="dialog" aria-modal aria-labelledby={id}>
           <T v="h2" id={id}>
             {title}
           </T>

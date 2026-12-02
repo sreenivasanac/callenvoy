@@ -8,6 +8,3 @@ export function setTitle(title: string): () => void {
     document.title = old;
   };
 }
-
-/** Trial of two design directions (index.html sets it before the first paint). Removed once one is chosen. */
-export const DIR: 'a' | 'b' = document.documentElement.dataset.dir === 'b' ? 'b' : 'a';

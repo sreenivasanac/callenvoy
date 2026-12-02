@@ -12,7 +12,7 @@ export function StatusBadge({ call }: { call: Call }) {
   const st = statusLabel(call);
   const owner = ownerLabel(call);
   return (
-    <View className="shrink flex-row flex-wrap items-center gap-1.5 dirb:gap-x-3">
+    <View className="shrink flex-row flex-wrap items-center gap-x-3 gap-y-1">
       {call.direction === 'inbound' && <Pill label="Incoming" tone="info" />}
       <Pill label={st.text} tone={st.tone} live={st.live} />
       {owner && <Pill label={owner.text} tone={owner.tone} live={owner.live} />}

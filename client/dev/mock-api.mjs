@@ -28,7 +28,7 @@ import http from 'node:http';
 import path from 'node:path';
 
 const PORT = Number(process.env.PORT ?? 3020);
-const DIST = path.resolve(import.meta.dirname, '../dist');
+const DIST = path.resolve(process.env.DIST ?? path.join(import.meta.dirname, '../dist')); // DIST=<folder>: another export
 const VOICE_DIR = path.resolve(import.meta.dirname, '../../callenvoy/static/voices');
 const OWNER_EMAIL = 'dana@example.com'; // the admin (OWNER_EMAIL on the server)
 const iso = (msAgo) => new Date(Date.now() - msAgo).toISOString();

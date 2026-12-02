@@ -9,7 +9,6 @@ import { Loading } from '../../components/Loading';
 import { OwnerControls } from '../../components/OwnerControls';
 import { Screen } from '../../components/ui';
 import { useCall, useSettings } from '../../hooks';
-import { DIR } from '../../platform/head';
 import { useSideNav } from '../../theme';
 
 /** One call: live (transcript, question, owner panel) or finished (outcome, recording with transcript, options). */
@@ -17,7 +16,7 @@ export default function CallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { call, error } = useCall(id);
   const { settings } = useSettings();
-  const workspace = useSideNav() && DIR === 'b';
+  const workspace = useSideNav();
   if (!call)
     return (
       <Screen>
@@ -32,7 +31,7 @@ export default function CallScreen() {
   const questions = call.open_questions.filter((q) => !q.kind).map((q) => <QuestionBox key={q.id} callId={call.id} q={q} />);
   const controls = <OwnerControls call={call} callbackNumber={settings?.callback_number || null} />;
 
-  // Direction B, wide screens: the call in the middle, what the user does and the facts in a panel at the right.
+  // Wide screens: the call in the middle, what the user does and the facts in a panel at the right.
   if (workspace)
     return (
       <Workspace
@@ -98,15 +97,15 @@ export default function CallScreen() {
 function LiveColumns({ call, side }: { call: Call; side: ReactNode }) {
   return (
     <View className="gap-6 md:flex-row-reverse md:items-start">
-      <View className="gap-6 md:flex-1">{side}</View>
-      <View className="md:flex-[1.5]">
+      <View className="gap-6 md:flex-2">{side}</View>
+      <View className="md:flex-3">
         <TranscriptLog call={call} />
       </View>
     </View>
   );
 }
 
-/** Direction B: the page as a workspace with a side panel. */
+/** The page as a workspace: the call, and a side panel for what the user does and the facts. */
 function Workspace({ children, side }: { children: ReactNode; side: ReactNode }) {
   return (
     <View className="flex-1 flex-row">

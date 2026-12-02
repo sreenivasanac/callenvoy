@@ -6,10 +6,9 @@ import { api, type Call, type OwnerState } from '../api';
 import { phone } from '../format';
 import { LeaveGuardContext, useCalls, useLatest, useNow, useSettings } from '../hooks';
 import { guardLeave, micPermission, openAudio, watchMicPermission, type AudioLink } from '../platform/audio';
-import { DIR } from '../platform/head';
 import { useWide } from '../theme';
 import { secondsLeft } from './AlertBanner';
-import { AudioMeter, Button, cx, MicBlocked, Note, Sheet, T } from './ui';
+import { AudioMeter, Button, MicBlocked, Note, Sheet, T } from './ui';
 
 type Link = 'off' | 'connecting' | 'open' | 'failed';
 const RECONNECT_TRIES = 3; // the server waits 5 s (OWNER_DROP_GRACE_SECONDS) before it hands back
@@ -355,8 +354,7 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
   }
 
   return (
-    // A: a panel, framed in the attention colour while a person waits. B: a plain part of the side panel.
-    <View role="region" aria-label="You" className={cx('gap-3', DIR !== 'b' && cx('rounded-box bg-surface p-5', state === 'alerting' ? 'border-2 border-attn' : 'border border-line'))}>
+    <View role="region" aria-label="You" className="gap-3">
       {body}
       {link === 'failed' && (
         <Note kind="errsum">

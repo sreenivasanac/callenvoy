@@ -54,7 +54,7 @@ function Banner({ title, sub, children }: { title: string; sub: string; children
     <View className="flex-row flex-wrap items-center gap-3.5 rounded-box border-2 border-attn bg-surface px-4 py-3.5">
       <View className="size-3 flex-none animate-waits rounded-full bg-attn motion-reduce:animate-none" aria-hidden />
       <View className="min-w-52 flex-1">
-        <Text role="alert" className="font-display text-heading font-bold text-ink">
+        <Text role="alert" className="font-display text-heading font-semibold text-ink">
           {title}
         </Text>
         <Text className="font-body text-small text-ink-soft tabular-nums">{sub}</Text>

@@ -25,7 +25,7 @@ export function CallLine({ at, tone = 'info', short }: { at: number; tone?: Tone
               {wire(done, i === STEPS.length - 1)}
             </View>
             {/* One-word labels on phones, and with `short` (a narrow card) on every width. */}
-            <Text className={cx('text-center font-body text-caption', !short && 'md:text-small', here ? 'font-bold text-ink' : done ? 'text-ink-soft' : 'text-ink-muted')}>
+            <Text className={cx('text-center font-body text-caption', !short && 'md:text-small', here ? 'font-semibold text-ink' : done ? 'text-ink-soft' : 'text-ink-muted')}>
               <Text className={short ? undefined : 'md:hidden'}>{SHORT_STEPS[i]}</Text>
               {short ? null : <Text className="hidden md:inline">{label}</Text>}
             </Text>

@@ -12,3 +12,4 @@ client/.expo/
 # Secrets
 .env
 .env*.local
+client/dist-*/

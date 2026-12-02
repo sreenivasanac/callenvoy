@@ -1,9 +1,8 @@
-// The console's navigation: a bar at the top (direction A, and B below 1024 px) or a column at the side (B).
+// The console's navigation: a column at the side from 1024 px, a bar at the top below that.
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useGo, useSession } from '../hooks';
-import { DIR } from '../platform/head';
 import { useSideNav } from '../theme';
 import { useSignOut } from './Account';
 import { Button, cx } from './ui';
@@ -11,7 +10,7 @@ import { Button, cx } from './ui';
 /** The mark: a phone line's end, a ring with a dot. */
 function Mark() {
   return (
-    <View className="size-5 flex-none items-center justify-center rounded-full border-[3px] border-accent" aria-hidden>
+    <View className="size-5 flex-none items-center justify-center rounded-full border-3 border-accent" aria-hidden>
       <View className="size-1.5 rounded-full bg-accent" />
     </View>
   );
@@ -21,7 +20,7 @@ function Brand({ home }: { home?: () => void }) {
   return (
     <Pressable role="link" aria-label="CallEnvoy, start page" onPress={home ?? (() => router.push('/'))} className="min-h-10 min-w-0 shrink flex-row items-center gap-2">
       <Mark />
-      <Text className="font-display text-heading font-extrabold tracking-tight text-ink" numberOfLines={1}>
+      <Text className="font-display text-heading font-semibold tracking-tight text-ink" numberOfLines={1}>
         CallEnvoy
       </Text>
     </Pressable>
@@ -89,7 +88,7 @@ export function TopBar() {
   );
 }
 
-/** Direction B, 1024 px and wider: the navigation as a column at the left. */
+/** 1024 px and wider: the navigation as a column at the left. */
 function SideNav() {
   const go = useGo();
   const { me } = useSession();
@@ -126,8 +125,7 @@ function SideNav() {
 
 /** The console's frame: navigation, then the page. */
 export function Shell({ children }: { children: ReactNode }) {
-  const side = useSideNav() && DIR === 'b';
-  if (side)
+  if (useSideNav())
     return (
       <View className="flex-1 flex-row">
         <SideNav />
@@ -171,11 +169,11 @@ function AccountMenu() {
         onPress={() => setOpen(!open)}
         className={cx('size-10 items-center justify-center rounded-full border bg-surface hover:border-accent', open ? 'border-accent' : 'border-edge')}
       >
-        <Text className="font-body text-small font-bold text-ink">{(email[0] ?? '?').toUpperCase()}</Text>
+        <Text className="font-body text-small font-semibold text-ink">{(email[0] ?? '?').toUpperCase()}</Text>
       </Pressable>
       <Modal transparent visible={open} onRequestClose={() => setOpen(false)} animationType="none">
         <Pressable className="absolute inset-0" onPress={() => setOpen(false)} aria-label="Close the account menu" />
-        <View className="absolute top-14 right-4 w-64 max-w-[90%] rounded-box border border-line bg-surface py-1.5 shadow-pop" role="menu" aria-label="Account">
+        <View className="absolute top-14 right-4 w-64 max-w-9/10 animate-rise rounded-box border border-line bg-surface py-1.5 shadow-pop motion-reduce:animate-none" role="menu" aria-label="Account">
           <View className="mb-1 border-b border-line px-3.5 py-2">
             <Text className="font-body text-caption text-ink-muted">Signed in as</Text>
             <Text className="font-body text-small font-semibold text-ink" numberOfLines={1}>

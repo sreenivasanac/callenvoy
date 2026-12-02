@@ -12,7 +12,7 @@ const OLD_NAMES = {
   selected: 'accent-soft', onSelected: 'accent-ink', ok: 'live', okInk: 'on-live', okSoft: 'live-soft', okLine: 'live-line',
   okText: 'live-ink', warn: 'hold', questionBg: 'hold-soft', questionInk: 'hold-ink', bad: 'danger-line', err: 'danger-ink',
   errBg: 'danger-soft', blockedInk: 'danger-deep', info: 'info', infoBg: 'info-soft', infoInk: 'info-ink', pill: 'control',
-  bubble: 'them', bubbleAi: 'ai', scrim: 'scrim', topbar: 'bar', shadow: 'shadow', thumb: 'thumb',
+  bubble: 'sunken', bubbleAi: 'accent-soft', scrim: 'scrim', topbar: 'bar', shadow: 'shadow', thumb: 'thumb',
 } as const;
 type ColorName = keyof typeof OLD_NAMES;
 export const color = Object.fromEntries(Object.entries(OLD_NAMES).map(([k, v]) => [k, `var(--${v})`])) as Record<ColorName, string>;
