@@ -120,7 +120,7 @@ export function Cell({ children }: { children: ReactNode }) {
 // The type roles (global.css): display, title, heading, body, small, caption. The names on the left are the
 // variants screens ask for.
 const TEXT = {
-  hero: 'font-display text-display font-semibold text-ink',
+  hero: 'font-display text-display-sm font-semibold text-ink md:text-display',
   h1: 'font-display text-title font-semibold text-ink',
   h2: 'font-display text-heading font-semibold text-ink',
   h3: 'font-body text-body font-semibold text-ink',

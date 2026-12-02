@@ -55,7 +55,7 @@ are self-hosted in `client/public/fonts` (Open Font License). Other numbers that
 
 | Role | Class | Size | Use |
 |---|---|---|---|
-| Display | `text-display` | 52 px | The product page's headline. Nowhere else. |
+| Display | `text-display-sm md:text-display` | 34 px on phones, 52 px from 768 px | The product page's headline. Nowhere else. |
 | Title | `text-title` | 22 px, 600 | One per page: the page's name, or the business that was called |
 | Heading | `text-heading` | 16 px, 600 | A section's title |
 | Body | `text-body` | 15 px | Running text, transcript lines, inputs |

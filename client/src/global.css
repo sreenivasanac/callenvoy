@@ -152,6 +152,9 @@
   --text-display: 52px;
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -1.2px;
+  --text-display-sm: 34px; /* the same headline on phones: text-display-sm md:text-display */
+  --text-display-sm--line-height: 1.1;
+  --text-display-sm--letter-spacing: -0.6px;
   --text-title: 22px;
   --text-title--line-height: 1.2;
   --text-title--letter-spacing: -0.2px;
