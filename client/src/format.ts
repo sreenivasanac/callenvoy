@@ -8,7 +8,10 @@ export function phone(n: string) {
 
 export function duration(sec: number) {
   const s = Math.max(0, Math.round(sec));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  // From an hour on, hours are shown: "3:07:09" reads at a glance, "187:09" does not.
+  if (s >= 3600) return `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
+  return `${Math.floor(s / 60)}:${two(s % 60)}`;
 }
 
 /** A dollar amount of a call: "$0.08", and "under 1 cent" for the small parts. */

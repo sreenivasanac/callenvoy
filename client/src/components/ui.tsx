@@ -633,7 +633,7 @@ export function Sheet({ title, visible, onClose, children }: { title: string; vi
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="none">
       <View className="flex-1 justify-end bg-scrim p-3 md:items-center md:justify-center">
-        <View className="w-full animate-rise gap-3 rounded-box border border-line bg-surface p-6 shadow-pop motion-reduce:animate-none md:max-w-gate" role="dialog" aria-modal aria-labelledby={id}>
+        <View className="w-full animate-rise gap-3 rounded-box border border-line bg-surface p-6 motion-reduce:animate-none md:max-w-gate" role="dialog" aria-modal aria-labelledby={id}>
           <T v="h2" id={id}>
             {title}
           </T>

@@ -49,7 +49,6 @@
   --info-ink: #234C73;
   --scrim: rgba(18, 22, 20, 0.45);
   --bar: rgba(255, 255, 255, 0.92);
-  --shadow: rgba(18, 22, 20, 0.10);
   --thumb: #FFFFFF; /* the knob of a switch, in both themes */
 
   --face-display: 'IBM Plex Sans', system-ui, sans-serif;
@@ -95,7 +94,6 @@
     --info-ink: #B9D6F0;
     --scrim: rgba(0, 0, 0, 0.6);
     --bar: rgba(14, 17, 16, 0.92);
-    --shadow: rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -183,8 +181,7 @@
   --container-side: 340px;
   --container-nav: 232px;
 
-  --shadow-*: initial;
-  --shadow-pop: 0 8px 24px var(--shadow); /* things that float: the account menu, the sheet */
+  --shadow-*: initial; /* no shadows: what floats (the sheet, the menu) is set off by a hairline */
 
   /* Motion. Three in the whole product: the slow pulse on the dot of something that waits for the user, the short
      rise of something that opens above the page (a sheet, the menu), and the 150 ms fade of a control under the

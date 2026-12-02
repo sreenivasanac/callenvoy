@@ -72,8 +72,8 @@ Use `<T v="...">` from `ui.tsx` for text. Running text stays under about 75 char
 - Radius: `rounded-control` (6 px) for buttons, inputs and rows that react; `rounded-box` (8 px) for
   panels, the sheet and the menu; `rounded-inner` (2 px) for a part inside a padded control;
   `rounded-full` for dots and the avatar.
-- Structure is drawn with hairlines (`border-line`). A shadow (`shadow-pop`) is only for what floats above
-  the page: the menu and the sheet.
+- Structure is drawn with hairlines (`border-line`). There are no shadows: the sheet and the menu, which
+  float above the page, are set off by a hairline too (and the sheet by the scrim behind it).
 - Hit areas: 44 px (`min-h-11`); 40 px (`min-h-10`) in dense desktop rows.
 
 ## Layout
@@ -132,7 +132,7 @@ once. Buttons name the action ("Hang up", "Send answer"). No invented numbers or
 
 ## Never
 
-- A gradient, a glow, glass, or a second accent colour.
+- A gradient, a glow, glass, a shadow, or a second accent colour.
 - A card around text that is only read; a card inside a card; a row of three identical cards.
 - A coloured stripe on one side of a rounded box.
 - A label in tracked capitals, or a small label above a heading.

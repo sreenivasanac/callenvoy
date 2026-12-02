@@ -185,8 +185,8 @@ const WHO = { them: 'text-ink', ai: 'text-accent-ink', owner: 'text-attn-ink' } 
 function LineView({ line, them, start, now, onJump }: { line: Line; them: string; start: number; now: boolean; onJump?: () => void }) {
   if (line.who === 'event')
     return (
-      // In line with what was said: 8 (padding) + 44 (time) + 12 + 80 (who) + 12.
-      <View className="px-2 py-1 md:pl-39">
+      // In line with what was said: 8 (padding) + 56 (time, room for "3:07:09") + 12 + 96 (who) + 12.
+      <View className="px-2 py-1 md:pl-46">
         <Text className="font-body text-small text-ink-muted">{line.text}</Text>
       </View>
     );
@@ -197,8 +197,8 @@ function LineView({ line, them, start, now, onJump }: { line: Line; them: string
   const body = (
     <>
       <View className="flex-row gap-3 md:contents">
-        <Text className="font-mono text-caption text-ink-muted tabular-nums md:w-11 md:pt-0.5">{at ?? ''}</Text>
-        <Text className={cx('font-body text-caption font-semibold md:w-20 md:pt-0.5', WHO[line.who])} numberOfLines={1}>
+        <Text className="font-mono text-caption text-ink-muted tabular-nums md:w-14 md:pt-0.5">{at ?? ''}</Text>
+        <Text className={cx('font-body text-caption font-semibold md:w-24 md:pt-0.5', WHO[line.who])} numberOfLines={1}>
           {who}
         </Text>
       </View>

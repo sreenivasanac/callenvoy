@@ -173,7 +173,7 @@ function AccountMenu() {
       </Pressable>
       <Modal transparent visible={open} onRequestClose={() => setOpen(false)} animationType="none">
         <Pressable className="absolute inset-0" onPress={() => setOpen(false)} aria-label="Close the account menu" />
-        <View className="absolute top-14 right-4 w-64 max-w-9/10 animate-rise rounded-box border border-line bg-surface py-1.5 shadow-pop motion-reduce:animate-none" role="menu" aria-label="Account">
+        <View className="absolute top-14 right-4 w-64 max-w-9/10 animate-rise rounded-box border border-line bg-surface py-1.5 motion-reduce:animate-none" role="menu" aria-label="Account">
           <View className="mb-1 border-b border-line px-3.5 py-2">
             <Text className="font-body text-caption text-ink-muted">Signed in as</Text>
             <Text className="font-body text-small font-semibold text-ink" numberOfLines={1}>

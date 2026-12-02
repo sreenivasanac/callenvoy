@@ -9,7 +9,7 @@
 //   POST /__mock/expire                 ends every session (the next request gets 401 session_expired)
 //   POST /__mock/recording?fail=1|0     /r/demo answers 404 (to see the player's error state)
 //   POST /__mock/recording?unknown=1|0  the call view gives duration_seconds 0 (length not known)
-//   POST /__mock/calls?set=empty|many&as=dana|sam   switches that user's call list
+//   POST /__mock/calls?set=empty|worst&as=dana|sam (any other value: the sample calls again)   switches that user's call list (worst: the hardest realistic data, to see what breaks)
 //   POST /__mock/admin?fail=1|0          GET /api/admin/users answers 500 (to see the People error state)
 //   POST /__mock/socket?id=<call>&send=replaced|error|drop   acts on that call's open audio socket
 //   POST /__mock/alert?id=<call>&state=alerting|none&seconds=20   starts or ends an alert (a new alert_until each time)
@@ -152,6 +152,45 @@ const base = (id, over) => ({
   open_questions: [], answered_questions: [], outcome: null, talk_seconds: 0, owner_seconds: 0, error: null,
   created_at: iso(11 * MIN), ended_at: null, transcript: [], next_line: 0, recordings: [], ...over,
 });
+
+// The hardest realistic data for the call screens: a very long and a one-letter business name, text with no place
+// to break (an address, a link, a reference), another script, a call of over three hours, long questions and facts.
+function worstCalls() {
+  const said = (n, sAgo, who, text) => ({ n, t: iso(sAgo * 1000), who, text, at: who === 'event' ? null : n * 40 });
+  const longName = 'Northwestern Mutual Life Insurance Company of Milwaukee, Policyholder Services and Claims Department';
+  const mail = 'policyholder.services.claims-department@northwestern-mutual-life-insurance.example.com';
+  const link = 'https://www.northwestern-mutual-life-insurance.example.com/policyholders/claims/forms/change-of-beneficiary-2026-rev-b.pdf';
+  return [
+    base('c_w_live', { business: longName, number: '+18883334444', created_at: iso(187 * MIN),
+      goal: 'Ask why the change of beneficiary filed on 14 March was rejected, get the exact reason in writing, find out which form replaces it and where to send it, ask whether the premium that was drawn twice in October is refunded to the bank account or credited to the policy, and get a reference number and the name of the person for each of the three answers.',
+      owner: { state: 'alerting', via: 'app', alert_until: iso(-25_000), unreachable: false },
+      secrets_allowed: ['Customer account security verification passphrase', 'SSN', 'Member PIN', 'Date of birth'],
+      open_questions: [
+        { id: 'q_w1', question: 'The agent asks for the full legal name of the policyholder exactly as it appears on the original 1998 application, the policy number, and the last four digits of the Social Security number of the insured. Which of these may I give?' },
+        { id: 'q_w2', kind: 'secret', label: 'Customer account security verification passphrase', question: 'The call asks for: Customer account security verification passphrase. Type it to give it on this call only.' },
+      ],
+      transcript: [
+        said(0, 187 * 60, 'event', 'Dialing +1 (888) 333-4444'),
+        said(1, 186 * 60, 'them', 'Thank you for calling Northwestern Mutual Life Insurance Company of Milwaukee. Your call may be monitored or recorded for quality assurance and training purposes. If you are calling about an existing policy, please have your policy number ready. For claims, press 1. For billing and premium payments, press 2. For changes to your policy, including beneficiaries, press 3. To repeat these options, press 9.'),
+        said(2, 185 * 60, 'event', 'pressed 3'),
+        said(3, 20 * 60, 'ai', 'Ok.'),
+        said(4, 19 * 60, 'them', `Please send the form to ${mail} or download it from ${link}`),
+        said(5, 18 * 60, 'owner', 'Dzień dobry, mówi Aleksandra Wiśniewska-Kowalczyk. Chciałabym potwierdzić adres.'),
+        said(6, 17 * 60, 'event', 'asked owner: The agent asks for the full legal name of the policyholder exactly as it appears on the original 1998 application.'),
+      ] }),
+    base('c_w_x', { business: 'X', number: '+12025550100', status: 'dialing', phase: null, created_at: iso(5000), goal: 'Ask if it is open.' }),
+    base('c_w_jp', { business: '東日本旅客鉄道 お客様センター 新幹線予約変更窓口', number: '+12125550199', status: 'completed', phase: null, finished: true,
+      created_at: iso(26 * 60 * MIN), ended_at: iso(26 * 60 * MIN - 11_220_000), talk_seconds: 11_220, owner_seconds: 4_000, secrets_allowed: ['Customer account security verification passphrase'],
+      goal: '予約の変更が可能か確認し、手数料と新しい出発時刻を聞いてください。',
+      outcome: { result: 'partial', summary: 'The reservation can be changed once without a fee until 23:59 on the day before departure, but only at a ticket office or through the app, not by phone. The agent could not confirm whether the seat class stays the same, and asked to call again with the six-digit reservation code and the credit card used for the booking.',
+        details: { reference_number: 'REF-2026-11-29-NORTHWESTERN-MUTUAL-000000000000184523-A', name_of_the_representative_who_handled_the_call: 'Bartholomew Fitzgerald-Montgomery III', where_to_send_the_form: mail, form: link, amount_still_owed: '$12,480.00' } },
+      follow_up: 'Call again between 9:00 and 17:00 Japan time with the six-digit reservation code, or change the reservation in the app before 23:59 on the day before departure.',
+      answered_questions: [{ id: 'q_w0', question: 'The agent asks for the full legal name of the policyholder exactly as it appears on the original application, and the policy number. May I give both?', answer: 'Yes. Aleksandra Wiśniewska-Kowalczyk, policy NM-1998-0004411729-B, and say that the name on the 1998 application was Aleksandra Wiśniewska.' }],
+      transcript: [said(0, 100, 'event', 'Dialing +1 (212) 555-0199'), said(1, 90, 'them', 'お電話ありがとうございます。東日本旅客鉄道お客様センターでございます。'), said(2, 80, 'ai', 'I am calling on behalf of Aleksandra Wiśniewska-Kowalczyk about a reservation change.')] }),
+    base('c_w_fail', { business: 'Österreichische Bundesbahnen Kundenservice', number: '+12125550123', status: 'failed', phase: null, finished: true, created_at: iso(3 * DAY), ended_at: iso(3 * DAY),
+      error: 'Twilio could not place the call: the number +1 (212) 555-0123 is not reachable from this account. International and premium-rate numbers need geographic permissions, which are set in the Twilio console under Voice, Settings, Geo permissions (error 21215).' }),
+  ];
+}
 
 function sampleCalls() {
   return [
@@ -721,7 +760,8 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/__mock/count') return send(res, 200, { count: counts[url.searchParams.get('id')] ?? 0 });
   if (url.pathname === '/__mock/calls') {
     const u = userByEmail(`${url.searchParams.get('as') ?? 'dana'}@example.com`); if (!u) return send(res, 404, {});
-    u.calls = url.searchParams.get('set') === 'empty' ? [] : sampleCalls(); return send(res, 200, { calls: u.calls.length });
+    const set = url.searchParams.get('set');
+    u.calls = set === 'empty' ? [] : set === 'worst' ? worstCalls() : sampleCalls(); return send(res, 200, { calls: u.calls.length });
   }
   if (url.pathname === '/__mock/demo') { demoOn = url.searchParams.get('on') !== '0'; return send(res, 200, { demo: demoOn }); }
   if (url.pathname === '/__mock/anyhost') { anyHost = url.searchParams.get('on') === '1'; return send(res, 200, { any_host: anyHost }); }
