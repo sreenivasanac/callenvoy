@@ -1,11 +1,10 @@
 // The call options shared by Settings (the defaults) and the New call form (this call only).
 // Field names are the settings names; the New call form maps record_calls and caller_id to record and from.
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { CallerId, Config, NoAnswer, Reach } from '../api';
 import { useGo } from '../hooks';
-import { space } from '../theme';
-import { Cell, Row, Segmented, SwitchRow, TextField, TextLink, text } from './ui';
+import { Cell, Row, Segmented, SwitchRow, T, TextField, TextLink } from './ui';
 
 export const MODE_OPTIONS = [
   ['handle', 'AI handles the call'],
@@ -90,10 +89,8 @@ export function CallOptions({
   const maxCall = config.ranges.max_minutes[1];
   const err = (m: string | undefined, extra?: ReactNode) =>
     m ? (
-      <View style={s.err}>
-        <Text role="alert" style={text.err}>
-          {m}
-        </Text>
+      <View className="mt-1.5 gap-1">
+        <T v="err">{m}</T>
         {extra}
       </View>
     ) : null;
@@ -163,7 +160,3 @@ export function CallOptions({
     </>
   );
 }
-
-const s = StyleSheet.create({
-  err: { marginTop: space.s, gap: space.xs },
-});

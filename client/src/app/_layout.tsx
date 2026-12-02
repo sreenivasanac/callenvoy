@@ -1,7 +1,7 @@
 import '../global.css'; // Tailwind tokens and classes (NativeWind)
 import { router, Slot, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Call } from '../api';
 import { Loading } from '../components/Loading';
 import { Landing } from '../components/Landing';
@@ -19,7 +19,6 @@ import {
 } from '../hooks';
 import { closeNotification, setupAlerts, showNotification, startRing } from '../platform/alerts';
 import { installAnalytics } from '../platform/analytics';
-import { color } from '../theme';
 
 installAnalytics(); // anonymous visit counts on the operator's own host only
 
@@ -31,7 +30,7 @@ export default function RootLayout() {
   const { me } = session;
   return (
     <SessionContext.Provider value={session}>
-      <View style={s.root}>
+      <View className="flex-1 bg-page">
         {path === '/signin' || path === '/connect' || PUBLIC.includes(path) ? (
           <Slot /> // pages that show signed in or not: the emailed link, an agent's sign-in, the public pages
         ) : !me ? (
@@ -116,7 +115,3 @@ function useAlerts(calls: Call[] | null, acknowledged: Set<string>, sound: boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, notify, showBusiness]);
 }
-
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.bg },
-});

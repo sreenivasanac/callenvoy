@@ -2,13 +2,12 @@
 // Deepgram and Fish Audio keys. A key is typed once, checked by the server with the provider, stored encrypted
 // and never shown again: the page only gets a hint such as "AC...a3a8".
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { api, ApiError, type ProviderKey, type ProviderName, type Providers } from '../api';
 import { ago, phone, sentence } from '../format';
 import { useSettings } from '../hooks';
-import { border, color, font, space } from '../theme';
 import { Loading } from './Loading';
-import { Button, Card, Chips, CopyBlock, Note, Pill, Stack, T, TextField, text } from './ui';
+import { Button, Chips, CopyBlock, Note, Pill, Section, T, TextField } from './ui';
 
 type Field = { key: string; label: string; help?: string; secret?: boolean; tel?: boolean };
 type Info = { name: ProviderName; title: string; needed: boolean; what: string; where: string; whereLabel: string; fields: Field[] };
@@ -90,16 +89,13 @@ export function useProviders() {
   return { state, error, load, changed };
 }
 
-export function ProviderKeysCard({ id }: { id?: string }) {
+export function ProviderKeys({ id }: { id?: string }) {
   const { state, error, load, changed } = useProviders();
   const demo = !!useSettings().config?.demo; // most self-hosted servers have no demo line
   return (
-    <Card label="Provider keys" id={id}>
-      <Stack>
-        <View>
-          <T v="h2">Provider keys</T>
-          <T v="muted">Real calls run on your own accounts. You bring the keys, and the bill goes to you.</T>
-        </View>
+    <View nativeID={id}>
+      <Section title="Provider keys">
+        <T v="muted">Real calls run on your own accounts. You bring the keys, and the bill goes to you.</T>
         {!state ? (
           <Loading error={error} retry={load} label="Loading the provider keys" />
         ) : state.server_keys ? (
@@ -110,15 +106,12 @@ export function ProviderKeysCard({ id }: { id?: string }) {
           <>
             {!state.can_save ? (
               <Note kind="warn" title="Key saving is off on this server">
-                The server has no encryption key, so it cannot store provider keys.{demo ? ' The demo line still works.' : ''} If this is your server, set CALLENVOY_SECRET_KEY in its .env file.
+                {`The server has no encryption key, so it cannot store provider keys.${demo ? ' The demo line still works.' : ''} If this is your server, set CALLENVOY_SECRET_KEY in its .env file.`}
               </Note>
             ) : state.ready ? (
               <Note kind="saved" title="You can call real numbers">{PROVIDER_COST}</Note>
             ) : (
-              <Note kind="hint">
-                <Text style={[text.base, s.strong]}>Add Twilio and OpenAI to call real numbers.</Text>
-                <Text style={text.base}>{`${PROVIDER_COST}${demo ? ' Until then you can call the demo line.' : ''}`}</Text>
-              </Note>
+              <Note kind="hint" title="Add Twilio and OpenAI to call real numbers.">{`${PROVIDER_COST}${demo ? ' Until then you can call the demo line.' : ''}`}</Note>
             )}
             <View>
               {INFO.filter((info) => info.name !== 'llm' || state.llm_services).map((info) => (
@@ -131,8 +124,8 @@ export function ProviderKeysCard({ id }: { id?: string }) {
             <T v="fine">{`Now: hearing by ${state.hearing === 'deepgram' ? 'Deepgram' : 'OpenAI'}, voice by ${state.voice_provider === 'fish' ? 'Fish Audio' : 'OpenAI'}.`}</T>
           </>
         )}
-      </Stack>
-    </Card>
+      </Section>
+    </View>
   );
 }
 
@@ -156,7 +149,7 @@ function ProviderRow({ info, state, onChange }: { info: Info; state: Providers; 
     setService('');
   };
   const save = async () => {
-    const missing = Object.fromEntries(info.fields.filter((f) => !values[f.key]?.trim()).map((f) => [f.key, `Enter the ${f.label.replace(/^Your /, '').toLowerCase()}.`]));
+    const missing = Object.fromEntries(info.fields.filter((f) => !values[f.key]?.trim()).map((f) => [f.key, `Enter the ${f.label.replace(/^Your /, '')}.`]));
     if (services && !values.base_url?.trim()) missing.base_url = state.llm_any_host ? "Pick a service, or enter the service's address." : 'Pick a service.';
     setErrors(missing);
     if (Object.keys(missing).length) return;
@@ -182,17 +175,19 @@ function ProviderRow({ info, state, onChange }: { info: Info; state: Providers; 
     setBusy(null);
   };
   return (
-    <View style={s.row} role="group" aria-label={info.title}>
-      <View style={s.head}>
-        <View style={s.fill}>
-          <View style={s.title}>
-            <Text style={[text.body, s.strong]}>{info.title}</Text>
+    <View className="gap-3 border-t border-line py-4" role="group" aria-label={info.title}>
+      <View className="flex-row flex-wrap items-start gap-3">
+        <View className="min-w-0 flex-1 gap-0.5">
+          <View className="flex-row flex-wrap items-center gap-x-3 gap-y-0.5">
+            <T className="font-semibold">{info.title}</T>
             {saved.saved ? <Pill label="Saved" tone="done" /> : <Pill label={info.needed ? 'Needed for real calls' : 'Optional'} tone={info.needed ? 'hold' : 'neutral'} />}
           </View>
-          <Text style={text.fine}>{info.what}</Text>
+          <T v="fine">{info.what}</T>
           {saved.saved ? (
-            <Text style={[text.fine, s.saved]}>
-              {`Key ${saved.hint ?? ''}`}
+            // The hint of the key in mono, as a key is written; the rest of what is known about it after it.
+            <Text className="font-body text-small text-ink-soft tabular-nums">
+              {'Key '}
+              <Text className="font-mono text-caption">{saved.hint ?? ''}</Text>
               {saved.from_number ? `, calls from ${phone(saved.from_number)}` : ''}
               {saved.model ? `, model ${saved.model}` : ''}
               {saved.base_url ? ` at ${host(saved.base_url)}` : ''}
@@ -201,18 +196,18 @@ function ProviderRow({ info, state, onChange }: { info: Info; state: Providers; 
           ) : null}
         </View>
         {!open && state.can_save ? (
-          <View style={s.actions}>
-            <Button label={saved.saved ? 'Replace' : 'Add key'} kind={saved.saved || !info.needed ? 'secondary' : 'primary'} size="small" onPress={() => setOpen(true)} />
+          <View className="flex-row flex-wrap gap-2">
+            <Button label={saved.saved ? 'Replace' : 'Add key'} kind="secondary" size="small" onPress={() => setOpen(true)} />
             {saved.saved ? <Button label={busy === 'remove' ? 'Removing...' : 'Remove'} a11yLabel={`Remove the ${info.title} key`} kind="outline" size="small" busy={busy === 'remove'} onPress={remove} /> : null}
           </View>
         ) : null}
       </View>
       {open ? (
-        <View style={s.form}>
+        <View className="gap-3">
           {info.where ? <Button label={info.whereLabel} kind="link" onPress={() => void Linking.openURL(info.where)} /> : null}
           {services ? (
-            <View style={s.inbound}>
-              <Text style={text.label}>Service</Text>
+            <View className="gap-1.5">
+              <T v="label">Service</T>
               <Chips label="Service" value={service} options={[...Object.keys(services), ...(state.llm_any_host ? [OTHER] : [])].map((n) => [n, n] as const)} onChange={pick} />
               {state.llm_any_host ? (
                 <TextField
@@ -227,11 +222,9 @@ function ProviderRow({ info, state, onChange }: { info: Info; state: Providers; 
                   error={errors.base_url}
                 />
               ) : errors.base_url ? (
-                <Text role="alert" style={text.err}>
-                  {errors.base_url}
-                </Text>
+                <T v="err">{errors.base_url}</T>
               ) : values.base_url ? (
-                <Text style={text.fine}>{values.base_url}</Text>
+                <T v="mono">{values.base_url}</T>
               ) : null}
             </View>
           ) : null}
@@ -252,20 +245,16 @@ function ProviderRow({ info, state, onChange }: { info: Info; state: Providers; 
             />
           ))}
           {busy === 'save' ? <Note kind="hint">{CHECKING[info.name]}</Note> : null}
-          <View style={s.actions}>
+          <View className="flex-row flex-wrap gap-2">
             <Button label={busy === 'save' ? 'Checking...' : 'Check and save'} busy={busy === 'save'} onPress={save} />
             <Button label="Cancel" kind="secondary" disabled={busy === 'save'} onPress={close} />
           </View>
         </View>
       ) : null}
-      {errors.form ? (
-        <Text role="alert" style={text.err}>
-          {errors.form}
-        </Text>
-      ) : null}
+      {errors.form ? <T v="err">{errors.form}</T> : null}
       {info.name === 'twilio' && saved.saved && !open ? (
-        <View style={s.inbound}>
-          <Text style={text.fine}>To get callbacks from a business forwarded to your phone, set this as the voice webhook (HTTP POST) of your Twilio number:</Text>
+        <View className="gap-1.5">
+          <T v="fine">To get callbacks from a business forwarded to your phone, set this as the voice webhook (HTTP POST) of your Twilio number:</T>
           <CopyBlock code={state.inbound_url} name="the webhook address" />
         </View>
       ) : null}
@@ -274,15 +263,3 @@ function ProviderRow({ info, state, onChange }: { info: Info; state: Providers; 
 }
 
 const host = (url: string) => url.replace(/^https?:\/\//, '').split('/')[0];
-
-const s = StyleSheet.create({
-  fill: { flex: 1, minWidth: 0 },
-  row: { paddingVertical: space.xl, borderTopWidth: border.thin, borderTopColor: color.line, gap: space.ml },
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.ml },
-  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginBottom: space.xxs },
-  strong: { fontWeight: font.weight.bold },
-  saved: { color: color.soft, fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  form: { gap: space.ml, maxWidth: 520 },
-  inbound: { gap: space.s },
-});

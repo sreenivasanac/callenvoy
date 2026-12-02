@@ -201,7 +201,16 @@
 }
 
 /* ---- Page-wide rules ---- */
-html { -webkit-font-smoothing: antialiased; }
+/* Phones: no grey flash on a tap (controls have their own pressed state), no text inflation in landscape, and no
+   pull-to-refresh behind the app's own scroll areas. */
+html { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+/* iOS zooms the page into a focused field whose text is under 16 px, and does not zoom back. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
+/* Controls answer a tap at once (no double-tap wait), and a long press does not select their label. */
+a, button, [role="button"], [role="link"], [role="radio"], [role="switch"], [role="menuitem"] { touch-action: manipulation; }
+button, [role="button"], [role="radio"], [role="switch"], [role="menuitem"] { user-select: none; -webkit-user-select: none; }
 body { background: var(--page); }
 /* Visible keyboard focus on every control. */
 :focus-visible, input:focus, textarea:focus { outline: 2px solid var(--accent) !important; outline-offset: 2px; }

@@ -1,16 +1,15 @@
-// First-run welcome card on Calls: name, a free demo call, own keys for real calls, an agent.
+// First-run welcome steps on Calls: name, how calls work, a free demo call, own keys for real calls, an agent.
 import { type ReactNode, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { ApiError, type Mode } from '../api';
 import { toE164 } from '../format';
 import { useCalls, useGo, useSession, useSettings } from '../hooks';
 import { loadLocal, saveLocal } from '../platform/storage';
-import { space } from '../theme';
 import { useKeys } from './Agents';
 import { PROVIDER_COST } from './Providers';
 import { CALLBACK_HELP } from './SettingsForm';
 import { MODE_OPTIONS } from './CallOptions';
-import { Button, Card, Cell, Disclosure, Pill, Row, Segmented, StepNumber, SwitchRow, T, TextField, TextLink } from './ui';
+import { Button, Cell, Disclosure, Pill, Row, Section, Segmented, StepNumber, SwitchRow, T, TextField, TextLink } from './ui';
 import { VoicePicker } from './VoicePicker';
 
 
@@ -50,29 +49,30 @@ export function WelcomeCard({ onHide }: { onHide: () => void }) {
   const done = steps.filter(Boolean).length;
   const count = ['', 'One step', 'Two steps', 'Three steps', 'Four steps', 'Five steps'][steps.length];
   const n = (i: number) => (hasDemo || i < 3 ? i : i - 1); // step numbers without the demo step
+  // One primary action in the list: the button of the first step that is still open.
+  const next = steps.indexOf(false) + 1; // its place in the list; 0 when all are done
+  const kind = (place: number) => (place === next ? 'primary' : 'secondary');
+  const actions = 'flex-row flex-wrap gap-3';
   return (
-    <Card label="Welcome">
-      <View style={s.head}>
-        <View style={s.fill}>
-          <T v="h2">Welcome to CallEnvoy</T>
-          <T v="muted">{done === steps.length ? 'You are set up.' : `${count}. ${done} of ${steps.length} done.`}</T>
-        </View>
-        {named ? <Button label="Hide" a11yLabel="Hide the welcome steps" kind="link" onPress={onHide} /> : null}
-      </View>
-      <View role="list" style={s.steps}>
+    <Section
+      label="Welcome"
+      title="Welcome to CallEnvoy"
+      right={named ? <Button label="Hide" a11yLabel="Hide the welcome steps" kind="link" onPress={onHide} /> : null}
+    >
+      <T v="muted">{done === steps.length ? 'You are set up.' : `${count}. ${done} of ${steps.length} done.`}</T>
+      <View role="list" className="mt-2 gap-5">
         <Step n={1} done={named} title="Tell the AI who it calls for">
-          {named ? <T v="soft">{`The AI says: “I am calling on behalf of ${settings!.name}.”`}</T> : <NameForm />}
+          {named ? <T v="soft">{`The AI says: “I am calling on behalf of ${settings!.name}.”`}</T> : <NameForm kind={kind(1)} />}
         </Step>
         <Step n={2} done={chose} title="Choose how your calls work">
           {chose && settings ? (
             <>
               <T v="soft">{`${settings.mode === 'transfer' ? 'The AI brings you on when a person answers' : 'The AI handles the whole call'}. Calls are ${settings.record_calls ? '' : 'not '}recorded. Voice: ${settings.voice}.`}</T>
-              <View style={s.actions}>
-                <TextLink label="Change in Settings" onPress={() => go('/settings')} />
-              </View>
+              <TextLink label="Change in Settings" onPress={() => go('/settings')} />
             </>
           ) : settings && config ? (
             <PrefsForm
+              kind={kind(2)}
               onSaved={() => {
                 saveLocal(prefsKey, 'saved');
                 setChose(true);
@@ -81,19 +81,19 @@ export function WelcomeCard({ onHide }: { onHide: () => void }) {
           ) : null}
         </Step>
         {hasDemo ? (
-        <Step n={3} done={called} title="Make a free demo call">
-          <T v="soft">
-            {`Call our demo line: a test phone line that answers like a business, with a menu, a short hold, and a billing agent.${
-              own && !own.ready ? ` It costs you nothing. ${left} free call${left === 1 ? '' : 's'} left.` : ''
-            }`}
-          </T>
-          {!called ? (
-            <View style={s.actions}>
-              <Button label="Call the demo line" disabled={!named || (!ready && left <= 0)} onPress={() => go('/new?demo=1')} />
-            </View>
-          ) : null}
-          {!named ? <T v="fine">Save your name first.</T> : null}
-        </Step>
+          <Step n={3} done={called} title="Make a free demo call">
+            <T v="soft">
+              {`Call our demo line: a test phone line that answers like a business, with a menu, a short hold, and a billing agent.${
+                own && !own.ready ? ` It costs you nothing. ${left} free call${left === 1 ? '' : 's'} left.` : ''
+              }`}
+            </T>
+            {!called ? (
+              <View className={actions}>
+                <Button label="Call the demo line" kind={kind(3)} disabled={!named || (!ready && left <= 0)} onPress={() => go('/new?demo=1')} />
+              </View>
+            ) : null}
+            {!named ? <T v="fine">Save your name first.</T> : null}
+          </Step>
         ) : null}
         <Step n={n(4)} done={ready} title={hasDemo ? 'Add your keys for real calls' : 'Add your keys'}>
           {own?.server_keys ? (
@@ -103,8 +103,8 @@ export function WelcomeCard({ onHide }: { onHide: () => void }) {
           ) : (
             <>
               <T v="soft">Real numbers run on your own Twilio key (the phone line) and OpenAI key (the AI). {PROVIDER_COST}</T>
-              <View style={s.actions}>
-                <Button label="Add my keys" kind={called || !hasDemo ? 'primary' : 'secondary'} onPress={() => go('/settings?focus=keys')} />
+              <View className={actions}>
+                <Button label="Add my keys" kind={kind(n(4))} onPress={() => go('/settings?focus=keys')} />
               </View>
             </>
           )}
@@ -112,22 +112,23 @@ export function WelcomeCard({ onHide }: { onHide: () => void }) {
         <Step n={n(5)} done={connected} title="Connect an AI agent">
           <T v="soft">Add CallEnvoy to Claude, ChatGPT, Codex, or Cursor. Then ask your agent to make a call. You can also place calls here with New call.</T>
           {!connected ? (
-            <View style={s.actions}>
-              <Button label="Set up an agent" kind="secondary" onPress={() => go('/agents')} />
+            <View className={actions}>
+              <Button label="Set up an agent" kind={kind(n(5))} onPress={() => go('/agents')} />
             </View>
           ) : null}
         </Step>
       </View>
-    </Card>
+    </Section>
   );
 }
 
+/** One step of the list: its number (green when done), its title, and what to do. */
 function Step({ n, done, title, children }: { n: number; done: boolean; title: string; children: ReactNode }) {
   return (
-    <View role="listitem" style={s.step}>
+    <View role="listitem" className="flex-row items-start gap-3.5">
       <StepNumber n={n} done={done} />
-      <View style={[s.fill, s.body]}>
-        <View style={s.title}>
+      <View className="max-w-read flex-1 gap-2">
+        <View className="min-h-7 flex-row flex-wrap items-center gap-x-3 gap-y-1">
           <T v="h3">{title}</T>
           {done ? <Pill label="Done" tone="ok" /> : null}
         </View>
@@ -138,7 +139,7 @@ function Step({ n, done, title, children }: { n: number; done: boolean; title: s
 }
 
 /** Step 1: the profile name (required to place a call) and, optionally, the callback number. */
-function NameForm() {
+function NameForm({ kind }: { kind: 'primary' | 'secondary' }) {
   const { save, config } = useSettings();
   const [name, setName] = useState('');
   const [callback, setCallback] = useState('');
@@ -161,7 +162,7 @@ function NameForm() {
     }
   };
   return (
-    <View style={s.form}>
+    <View className="gap-3">
       <Row>
         <Cell>
           <TextField label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={config?.text_limits.name} error={errors.name} onSubmitEditing={submit} />
@@ -179,13 +180,13 @@ function NameForm() {
           />
         </Cell>
       </Row>
-      <Button label={busy ? 'Saving...' : 'Save'} busy={busy} onPress={submit} />
+      <Button label={busy ? 'Saving...' : 'Save'} kind={kind} busy={busy} onPress={submit} />
     </View>
   );
 }
 
 /** Step 2: what happens when a person answers, recording, and the voice. Each starts from the current setting. */
-function PrefsForm({ onSaved }: { onSaved: () => void }) {
+function PrefsForm({ onSaved, kind }: { onSaved: () => void; kind: 'primary' | 'secondary' }) {
   const { settings, config, save } = useSettings();
   const [mode, setMode] = useState<Mode>(settings!.mode);
   const [record, setRecord] = useState(settings!.record_calls);
@@ -204,7 +205,7 @@ function PrefsForm({ onSaved }: { onSaved: () => void }) {
     }
   };
   return (
-    <View style={s.form}>
+    <View className="gap-3">
       <Segmented
         label="When a person answers"
         value={mode}
@@ -216,22 +217,9 @@ function PrefsForm({ onSaved }: { onSaved: () => void }) {
       <Disclosure title={`Voice: ${voice}`}>
         <VoicePicker label="AI voice" voices={config!.voices} value={voice} onChange={setVoice} />
       </Disclosure>
-      {error ? <T v="fine">{error}</T> : null}
-      <View style={s.actions}>
-        <Button label={busy ? 'Saving...' : 'Save'} busy={busy} onPress={submit} />
-      </View>
+      {error ? <T v="err">{error}</T> : null}
+      <Button label={busy ? 'Saving...' : 'Save'} kind={kind} busy={busy} onPress={submit} />
       <T v="fine">You can change all of this in Settings, and for a single call.</T>
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.ml },
-  steps: { gap: space.xxl, marginTop: space.xl },
-  step: { flexDirection: 'row', gap: space.l, alignItems: 'flex-start' },
-  body: { gap: space.sm },
-  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.ml },
-  form: { gap: space.ml },
-});

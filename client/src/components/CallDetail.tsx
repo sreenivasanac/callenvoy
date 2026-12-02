@@ -5,13 +5,15 @@ import { api, ApiError, type Call, type Line, type Mode, type Question } from '.
 import { callSeconds, clock, costText, duration, ENDED_BY, lineAt, mergeLines, modeLine, money, phone, RESULT_TEXT, statusLabel, stepIndex, when } from '../format';
 import { useNow } from '../hooks';
 import { focusRingProps } from '../platform/focus';
-import { space, transcriptHeight } from '../theme';
+import { transcriptHeight } from '../theme';
 import { CallLine } from './CallLine';
 import { StatusBadge } from './CallList';
 import { RecordingPlayer, usePlayer, type PlayerControl } from './RecordingPlayer';
 import { Button, cx, Disclosure, Fact, LiveDot, Note, Section, Segmented, SwitchRow, T, TextField } from './ui';
 
 const HAND_SCROLL_PAUSE_MS = 5000; // no automatic scrolling this long after the reader scrolled the transcript
+const LINE_ROOM = 12; // px kept above the playing line when the transcript scrolls to it
+const NEAR_BOTTOM = 24; // px from the end that still counts as "at the bottom" (a live transcript follows new lines)
 const AUTO_SCROLL_MS = 1000; // scroll events this soon after an automatic scroll are not the reader's
 
 /** Who was called, the state of the call and its length; while it runs, also the goal and the call line. */
@@ -35,7 +37,7 @@ export function CallHeader({ call }: { call: Call }) {
           </View>
         </View>
         <View className="flex-row flex-wrap items-center gap-3 md:flex-row-reverse md:gap-4">
-          <Text className="font-mono text-title font-medium text-ink tabular-nums" aria-label="Call length">
+          <Text className="font-mono text-title font-semibold text-ink tabular-nums" aria-label="Call length">
             {duration(callSeconds(call, now))}
           </Text>
           <StatusBadge call={call} />
@@ -120,7 +122,7 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
     const v = view.current;
     if (!box || (box.y >= v.y && box.y + box.h <= v.y + v.h)) return;
     autoAt.current = Date.now();
-    ref.current?.scrollTo({ y: Math.max(0, box.y - space.ml), animated: true });
+    ref.current?.scrollTo({ y: Math.max(0, box.y - LINE_ROOM), animated: true });
   }, [current, playing]);
 
   const log = (
@@ -137,7 +139,7 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
       onScroll={(e) => {
         const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
         view.current = { y: contentOffset.y, h: layoutMeasurement.height };
-        atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - space.x3;
+        atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - NEAR_BOTTOM;
         if (Date.now() - autoAt.current > AUTO_SCROLL_MS) handAt.current = Date.now();
       }}
       onContentSizeChange={() => !call.finished && atBottom.current && ref.current?.scrollToEnd({ animated: false })}

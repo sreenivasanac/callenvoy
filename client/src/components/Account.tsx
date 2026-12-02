@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import { Text } from 'react-native';
+import { View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useCalls, useSession } from '../hooks';
-import { Button, Card, Note, Sheet, Stack, StatusLine, T, TextField, text } from './ui';
+import { Button, Note, Section, Sheet, StatusLine, T, TextField } from './ui';
 
 /** Sign out, asking first when a call is live. `ask` starts it; render `sheet` once; `error` when it failed. */
 export function useSignOut(): { ask: () => void; sheet: ReactNode; error: string | null } {
@@ -31,23 +31,18 @@ export function useSignOut(): { ask: () => void; sheet: ReactNode; error: string
 }
 
 /** Settings > Account: who is signed in, Sign out, and Delete account. */
-export function AccountCard({ id }: { id?: string }) {
+export function Account({ id }: { id?: string }) {
   const { me } = useSession();
   const out = useSignOut();
   return (
-    <Card label="Account" id={id}>
-      <Stack gap={0}>
-        <T v="h2">Account</T>
+    <View nativeID={id}>
+      <Section title="Account">
         <StatusLine first title="Signed in" help={me?.email ?? undefined} right={<Button label="Sign out" kind="secondary" size="small" onPress={out.ask} />} />
-        {out.error ? (
-          <Text role="alert" style={text.err}>
-            {out.error}
-          </Text>
-        ) : null}
+        {out.error ? <T v="err">{out.error}</T> : null}
         <DeleteAccount />
-      </Stack>
-      {out.sheet}
-    </Card>
+        {out.sheet}
+      </Section>
+    </View>
   );
 }
 
@@ -60,7 +55,11 @@ function DeleteAccount() {
   const [error, setError] = useState<string | null>(null);
   const email = me?.email ?? '';
   if (me?.is_admin)
-    return <StatusLine title="Delete account" help="The admin account cannot be deleted here. It owns the server's settings." />;
+    return (
+      <View className="mt-4">
+        <StatusLine title="Delete account" help="The admin account cannot be deleted here. It owns the server's settings." />
+      </View>
+    );
   const close = () => {
     setOpen(false);
     setTyped('');
@@ -82,11 +81,14 @@ function DeleteAccount() {
   };
   return (
     <>
-      <StatusLine
-        title="Delete account"
-        help="Removes your account and everything stored for it. This cannot be undone."
-        right={<Button label="Delete account" kind="outline" size="small" onPress={() => setOpen(true)} />}
-      />
+      {/* Apart from Sign out, and red: it cannot be undone. The sheet asks for the address before anything happens. */}
+      <View className="mt-4">
+        <StatusLine
+          title="Delete account"
+          help="Removes your account and everything stored for it. This cannot be undone."
+          right={<Button label="Delete account" kind="danger" size="small" onPress={() => setOpen(true)} />}
+        />
+      </View>
       <Sheet title="Delete your account?" visible={open} onClose={close}>
         <T v="soft">This deletes, for good:</T>
         <T v="base">Your calls, transcripts, and the recordings kept on this server. Your profile and settings. Your agent keys and provider keys. The devices that get alerts.</T>

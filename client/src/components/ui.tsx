@@ -1,11 +1,10 @@
 // Small shared UI parts, styled with the tokens in global.css (Tailwind classes; DESIGN.md says when to use which).
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { Children, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Clipboard,
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   Text,
   TextInput,
@@ -17,7 +16,7 @@ import {
 } from 'react-native';
 import type { Tone } from '../format';
 import { AlertBanner } from './AlertBanner';
-import { color, font, lineHeight, meter, space } from '../theme';
+import { bodyLine, cssColor, meter } from '../theme';
 
 /** Joins class names; false, null and undefined are left out. */
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
@@ -103,7 +102,7 @@ export function Section({ title, right, children, label, level = 2, className }:
 }
 
 /** Vertical stack with the standard 14 px gap. */
-export function Stack({ children, gap = space.l, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
+export function Stack({ children, gap = 14, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ gap }, style]}>{children}</View>;
 }
 
@@ -138,6 +137,7 @@ const TEXT = {
   subhead: 'font-body text-small font-semibold text-ink',
 } as const;
 type TVariant = keyof typeof TEXT;
+const COLOUR = /\btext-(ink|link|accent|on-|attn|live|hold|danger|info|page)[a-z-]*/;
 
 /** Text in a type role. Heading variants are headings of their own level; `level` sets another level (a
  *  section title inside a section). */
@@ -159,10 +159,13 @@ export function T({
   numberOfLines?: number;
 }) {
   const heading = level ?? (v === 'hero' || v === 'h1' ? 1 : v === 'h2' ? 2 : v === 'h3' ? 3 : undefined);
+  // A colour in `className` replaces the role's own colour: two colour classes on one element would leave the
+  // winner to the order of the stylesheet.
+  const role = className && COLOUR.test(className) ? TEXT[v].replace(COLOUR, '') : TEXT[v];
   return (
     <Text
       nativeID={id}
-      className={cx(TEXT[v], className)}
+      className={cx(role, className)}
       style={style}
       numberOfLines={numberOfLines}
       role={heading ? 'heading' : v === 'err' ? 'alert' : undefined}
@@ -304,7 +307,8 @@ export function Note({ kind, children, title }: { kind: NoteKind; children?: Rea
   return (
     <View className={cx('gap-1 rounded-control px-3 py-2.5', NOTE[kind])} role={role}>
       {title ? <Text className={cx(words, 'font-semibold', kind === 'blocked' && 'text-danger-ink')}>{title}</Text> : null}
-      {typeof children === 'string' ? <Text className={words}>{children}</Text> : children}
+      {/* Plain text, also when it is several pieces ("Saved for {name}."), gets the note's text style. */}
+      {Children.toArray(children).every((c) => typeof c === 'string' || typeof c === 'number') ? <Text className={words}>{children}</Text> : children}
     </View>
   );
 }
@@ -389,12 +393,12 @@ export function TextField({
       <TextInput
         aria-label={label}
         aria-invalid={error ? true : undefined}
-        placeholderTextColor={color.muted}
+        placeholderTextColor={cssColor.inkMuted}
         multiline={!!rows}
         numberOfLines={rows}
         inputMode={numeric ? 'numeric' : input.inputMode}
         className={cx('min-h-11 w-full rounded-control border bg-surface px-3 py-2.5 font-body text-body text-ink', error ? 'border-2 border-danger-line' : 'border-edge')}
-        style={rows ? { minHeight: rows * font.size.body * lineHeight + 2 * space.m } : null}
+        style={rows ? { minHeight: rows * bodyLine + 20 } : null} // the lines plus the field's own padding
         {...input}
       />
     </Field>
@@ -601,10 +605,10 @@ export function SwitchRow({
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ false: color.edge, true: color.brand }}
-        thumbColor={color.thumb}
+        trackColor={{ false: cssColor.edge, true: cssColor.accent }}
+        thumbColor={cssColor.thumb}
         // react-native-web: colour of the thumb when on
-        {...({ activeThumbColor: color.thumb } as object)}
+        {...({ activeThumbColor: cssColor.thumb } as object)}
       />
     </View>
   );
@@ -655,25 +659,3 @@ export function AudioMeter({ level, label }: { level: number; label: string }) {
     </View>
   );
 }
-
-// Text styles for the screens that still use StyleSheet. New code uses <T> or the type classes.
-const display = { fontFamily: font.display, letterSpacing: font.tracking.head } as const;
-
-export const text = StyleSheet.create({
-  hero: { ...display, color: color.fg, fontSize: font.size.hero, fontWeight: font.weight.heavy, lineHeight: font.size.hero * font.heroLineHeight, letterSpacing: font.tracking.hero },
-  h1: { ...display, color: color.fg, fontSize: font.size.h1, fontWeight: font.weight.bold, lineHeight: font.size.h1 * font.headLineHeight, marginBottom: space.ml },
-  h2: { ...display, color: color.fg, fontSize: font.size.h2, fontWeight: font.weight.bold, lineHeight: font.size.h2 * font.headLineHeight, marginBottom: space.ml },
-  h3: { color: color.fg, fontSize: font.size.h3, fontWeight: font.weight.bold },
-  body: { color: color.fg, fontSize: font.size.body, lineHeight: font.size.body * lineHeight },
-  base: { color: color.fg, fontSize: font.size.base, lineHeight: font.size.base * lineHeight },
-  m: { color: color.fg, fontSize: font.size.m },
-  soft: { color: color.soft, fontSize: font.size.body, lineHeight: font.size.body * lineHeight },
-  muted: { color: color.muted, fontSize: font.size.body, lineHeight: font.size.body * lineHeight },
-  fine: { color: color.muted, fontSize: font.size.s, lineHeight: font.size.s * lineHeight },
-  label: { color: color.soft, fontSize: font.size.s, fontWeight: font.weight.semi, marginBottom: space.xs },
-  err: { color: color.err, fontSize: font.size.m },
-  link: { color: color.link, fontSize: font.size.base, fontWeight: font.weight.semi, textDecorationLine: 'underline' },
-  mono: { color: color.soft, fontSize: font.size.xs, fontFamily: font.mono },
-  brand: { fontFamily: font.display, color: color.fg, fontSize: font.size.h2, fontWeight: font.weight.heavy, letterSpacing: font.tracking.brand },
-  subhead: { color: color.fg, fontSize: font.size.base, fontWeight: font.weight.bold, marginTop: space.sm },
-});

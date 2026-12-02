@@ -1,10 +1,9 @@
 // Recording player: play/pause, a seek bar (drag, click or arrow keys), current / total time. No speed, no skip buttons.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { Linking, Text, View, type GestureResponderEvent } from 'react-native';
 import { duration as fmt } from '../format';
 import { openPlayer, type Player } from '../platform/audio';
 import { focusRingProps } from '../platform/focus';
-import { border, color, font, radius, seekBar, space } from '../theme';
 import { Button, Note, T } from './ui';
 
 const KEY_STEP = 5; // seconds per arrow key
@@ -55,11 +54,14 @@ export function usePlayer(url: string, knownDuration: number): PlayerControl {
   }, [time, length, playing, loading, error]);
 }
 
+const ROW = 'flex-row flex-wrap items-center gap-3';
+
 export function RecordingPlayer({ player, url }: { player: PlayerControl; url: string }) {
   const p = player;
   return (
-    <View style={s.box}>
-      <View style={s.row}>
+    // Dragging the seek bar must not select text.
+    <View className="gap-2 select-none">
+      <View className={ROW}>
         <Button
           label={p.playing ? 'Pause' : 'Play'}
           a11yLabel={p.playing ? 'Pause recording' : 'Play recording'}
@@ -67,13 +69,13 @@ export function RecordingPlayer({ player, url }: { player: PlayerControl; url: s
           onPress={p.toggle} // not busy while buffering: Pause must still work
         />
         <SeekBar time={p.time} duration={p.duration} onSeek={(t) => p.seek(t)} />
-        <Text style={s.time} aria-hidden>
+        <Text className="font-mono text-small text-ink-soft tabular-nums" aria-hidden>
           {fmt(p.time)} / {total(p.duration)}
         </Text>
       </View>
       {p.error ? (
-        <View style={s.row}>
-          <View style={s.fill}>
+        <View className={ROW}>
+          <View className="flex-1">
             <Note kind="errsum">The recording could not be loaded. Try again.</Note>
           </View>
           <View>
@@ -81,7 +83,7 @@ export function RecordingPlayer({ player, url }: { player: PlayerControl; url: s
           </View>
         </View>
       ) : (
-        <View style={s.row}>
+        <View className={ROW}>
           <T v="fine">{p.loading ? 'Loading the recording...' : 'Both sides of the call'}</T>
           <Button label="Download mp3" kind="link" onPress={() => void Linking.openURL(`${url}?download=1`)} />
         </View>
@@ -118,7 +120,7 @@ function SeekBar({ time, duration, onSeek }: { time: number; duration: number; o
       aria-valuemax={duration > 0 ? Math.round(duration) : undefined}
       aria-valuenow={Math.round(shown)}
       aria-valuetext={duration > 0 ? `${fmt(shown)} of ${fmt(duration)}` : `${fmt(shown)}, length not known yet`}
-      style={s.seek}
+      className="h-10 min-w-30 flex-1 cursor-pointer justify-center" // 40 px tall to hit; the track inside is 6 px
       onLayout={(e) => (width.current = e.nativeEvent.layout.width || 1)}
       onStartShouldSetResponder={() => duration > 0} // a position on the track means nothing without the length
       onMoveShouldSetResponder={() => duration > 0}
@@ -141,30 +143,10 @@ function SeekBar({ time, duration, onSeek }: { time: number; duration: number; o
         },
       } as object)}
     >
-      <View style={s.track} pointerEvents="none">
-        <View style={[s.done, { width: pct }]} />
+      <View className="h-1.5 overflow-hidden rounded-full bg-line" pointerEvents="none">
+        <View className="h-full bg-accent" style={{ width: pct }} />
       </View>
-      <View style={[s.thumb, { left: pct }]} pointerEvents="none" />
+      <View className="absolute -ml-2 size-4 rounded-full border-2 border-accent bg-surface" style={{ left: pct }} pointerEvents="none" />
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  box: { gap: space.sm, userSelect: 'none' }, // dragging the seek bar must not select text
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.ml },
-  fill: { flex: 1 },
-  time: { color: color.soft, fontSize: font.size.m, fontVariant: ['tabular-nums'] },
-  seek: { flex: 1, minWidth: seekBar.minWidth, height: seekBar.hit, justifyContent: 'center', cursor: 'pointer' },
-  track: { height: seekBar.track, borderRadius: radius.pill, backgroundColor: color.line, overflow: 'hidden' },
-  done: { height: '100%', backgroundColor: color.brand },
-  thumb: {
-    position: 'absolute',
-    width: seekBar.thumb,
-    height: seekBar.thumb,
-    marginLeft: -seekBar.thumb / 2,
-    borderRadius: radius.pill,
-    backgroundColor: color.card,
-    borderWidth: border.outline,
-    borderColor: color.brand,
-  },
-});

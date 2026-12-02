@@ -1,15 +1,15 @@
 // People (round 3 B3, admin only): usage of each account, disable / enable / remove, and the sign-ups switch.
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, type AdminUser } from '../api';
 import { ago, day } from '../format';
-import { border, color, font, peopleColumns, space, useWide } from '../theme';
+import { peopleColumns, useWide } from '../theme';
 import { Loading } from './Loading';
-import { Button, Card, Note, Pill, Sheet, Stack, SwitchRow, T, TableHead, text } from './ui';
+import { Button, cx, Note, PageHead, Pill, Sheet, SwitchRow, T, TableHead } from './ui';
 
 const HEADERS = ['Person', 'Joined', 'Last active', 'Calls', 'Minutes', 'State and keys', ''];
 
-export function PeopleCard() {
+export function People() {
   const wide = useWide();
   const [data, setData] = useState<{ signups_open: boolean; users: AdminUser[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,17 +43,16 @@ export function PeopleCard() {
 
   const today = data?.users.reduce((n, u) => n + u.minutes_today, 0) ?? 0;
   return (
-    <Card label="People">
-      <Stack>
-        <View>
-          <T v="h1">People</T>
-          <T v="muted">You can see usage only. Calls, transcripts and recordings of other people are private.</T>
-        </View>
-        {!data ? (
-          <Loading error={error} retry={() => void load()} label="Loading people" />
-        ) : (
-          <>
-            <Text style={text.body}>{`${data.users.length} account${data.users.length === 1 ? '' : 's'}. ${today} call minutes today, all accounts together.`}</Text>
+    <>
+      <PageHead title="People">
+        <T v="muted">You can see usage only. Calls, transcripts and recordings of other people are private.</T>
+      </PageHead>
+      {!data ? (
+        <Loading error={error} retry={() => void load()} label="Loading people" />
+      ) : (
+        <>
+          <View className="max-w-read gap-3">
+            <T className="tabular-nums">{`${data.users.length} account${data.users.length === 1 ? '' : 's'}. ${today} call minutes today, all accounts together.`}</T>
             <SwitchRow
               title="New sign-ups"
               help={data.signups_open ? 'On: anyone with an email address can make an account.' : 'Off: only people who already have an account can sign in.'}
@@ -61,19 +60,19 @@ export function PeopleCard() {
               disabled={busy === 'signups'}
               onChange={(v) => void act('signups', () => api.setSignups(v))}
             />
-            {actionError ? <Note kind="errsum">{actionError}</Note> : null}
-            {data.users.length <= 1 ? <T v="muted">Only you so far. People who sign up show here.</T> : null}
-            <View>
-              {wide && <TableHead titles={HEADERS} flex={peopleColumns} />}
-              <View role="list" aria-label="People">
-                {data.users.map((u, i) => (
-                  <PersonRow key={u.id} u={u} first={i === 0} busy={busy === u.id} onToggle={() => void act(u.id, () => api.updateUser(u.id, !u.disabled))} onRemove={() => setRemoving(u)} />
-                ))}
-              </View>
+          </View>
+          {actionError ? <Note kind="errsum">{actionError}</Note> : null}
+          {data.users.length <= 1 ? <T v="muted">Only you so far. People who sign up show here.</T> : null}
+          <View>
+            {wide && <TableHead titles={HEADERS} flex={peopleColumns} />}
+            <View role="list" aria-label="People">
+              {data.users.map((u, i) => (
+                <PersonRow key={u.id} u={u} first={i === 0} busy={busy === u.id} onToggle={() => void act(u.id, () => api.updateUser(u.id, !u.disabled))} onRemove={() => setRemoving(u)} />
+              ))}
             </View>
-          </>
-        )}
-      </Stack>
+          </View>
+        </>
+      )}
       <Sheet title={`Remove ${removing?.email ?? ''}?`} visible={!!removing} onClose={() => setRemoving(null)}>
         <T v="soft">This deletes all calls, recordings, keys and settings of this person. It cannot be undone. Their live calls are hung up.</T>
         <Button
@@ -88,7 +87,7 @@ export function PeopleCard() {
         />
         <Button label="Keep" kind="secondary" full onPress={() => setRemoving(null)} />
       </Sheet>
-    </Card>
+    </>
   );
 }
 
@@ -97,24 +96,26 @@ function PersonRow({ u, first, busy, onToggle, onRemove }: { u: AdminUser; first
   // Whose keys place this person's calls: the server's (the admin), their own, or none yet (demo line only).
   const keys = u.is_admin ? 'Server keys' : u.own_keys ? 'Own keys' : 'Demo only';
   const state = (
-    <View style={s.pills}>
+    <View className="flex-row flex-wrap gap-x-3 gap-y-1">
       {u.disabled ? <Pill label="Disabled" tone="bad" /> : u.live_calls ? <Pill label="On a call" tone="ok" live /> : <Pill label="Active" tone="done" />}
       <Pill label={keys} tone={u.own_keys || u.is_admin ? 'info' : 'neutral'} />
     </View>
   );
   const who = (
-    <View>
-      <Text style={s.name}>
-        {u.name ?? <Text style={s.you}>No name yet</Text>}
-        {u.is_admin ? <Text style={s.you}> (you)</Text> : null}
+    <View className="min-w-0">
+      <Text className="font-body text-body font-semibold text-ink" numberOfLines={wide ? 1 : undefined}>
+        {u.name ?? <Text className="font-normal text-ink-muted">No name yet</Text>}
+        {u.is_admin ? <Text className="font-normal text-ink-muted"> (you)</Text> : null}
       </Text>
-      <Text style={s.small}>{u.email}</Text>
+      <Text className={SMALL} numberOfLines={wide ? 1 : undefined}>
+        {u.email}
+      </Text>
     </View>
   );
   const last = u.last_seen_at ? ago(u.last_seen_at) : 'never';
   const minutes = `${u.minutes} min, ${u.minutes_today} today`;
   const actions = u.is_admin ? null : (
-    <View style={s.actions}>
+    <View className="flex-row flex-wrap gap-2">
       <Button
         label={u.disabled ? 'Enable' : 'Disable'}
         a11yLabel={`${u.disabled ? 'Enable' : 'Disable'} ${u.email}`}
@@ -127,14 +128,24 @@ function PersonRow({ u, first, busy, onToggle, onRemove }: { u: AdminUser; first
     </View>
   );
   return (
-    <View role="listitem" style={[s.row, wide && s.cols, !first && s.divider]}>
+    // A table row on wide screens (the column shares are peopleColumns), where a long name or address is cut to
+    // one line; stacked on phones, where it wraps.
+    <View role="listitem" className={cx('gap-1.5 py-3', wide && 'flex-row items-center gap-3 px-1', !first && 'border-t border-line')}>
       {wide ? (
         <>
           <View style={{ flex: peopleColumns[0] }}>{who}</View>
-          <Text style={[s.small, { flex: peopleColumns[1] }]}>{day(u.created_at)}</Text>
-          <Text style={[s.small, { flex: peopleColumns[2] }]}>{last}</Text>
-          <Text style={[s.small, { flex: peopleColumns[3] }]}>{u.calls}</Text>
-          <Text style={[s.small, { flex: peopleColumns[4] }]}>{minutes}</Text>
+          <Text className={SMALL} style={{ flex: peopleColumns[1] }}>
+            {day(u.created_at)}
+          </Text>
+          <Text className={SMALL} style={{ flex: peopleColumns[2] }}>
+            {last}
+          </Text>
+          <Text className={SMALL} style={{ flex: peopleColumns[3] }}>
+            {u.calls}
+          </Text>
+          <Text className={SMALL} style={{ flex: peopleColumns[4] }}>
+            {minutes}
+          </Text>
           <View style={{ flex: peopleColumns[5] }}>{state}</View>
           <View style={{ flex: peopleColumns[6] }}>{actions}</View>
         </>
@@ -142,8 +153,8 @@ function PersonRow({ u, first, busy, onToggle, onRemove }: { u: AdminUser; first
         <>
           {who}
           {state}
-          <Text style={s.small}>{`Joined ${day(u.created_at)}. Last active ${last}.`}</Text>
-          <Text style={s.small}>{`${u.calls} call${u.calls === 1 ? '' : 's'}, ${minutes}`}</Text>
+          <Text className={SMALL}>{`Joined ${day(u.created_at)}. Last active ${last}.`}</Text>
+          <Text className={SMALL}>{`${u.calls} call${u.calls === 1 ? '' : 's'}, ${minutes}`}</Text>
           {actions}
         </>
       )}
@@ -151,15 +162,4 @@ function PersonRow({ u, first, busy, onToggle, onRemove }: { u: AdminUser; first
   );
 }
 
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  cols: { flexDirection: 'row', alignItems: 'center', gap: space.ml },
-  divider: { borderTopWidth: border.thin, borderTopColor: color.line },
-  row: { paddingVertical: space.ml, paddingHorizontal: space.xs, gap: space.s },
-  narrowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: space.ml },
-  name: { color: color.fg, fontSize: font.size.body, fontWeight: font.weight.semi },
-  you: { color: color.muted, fontWeight: font.weight.normal },
-  small: { color: color.muted, fontSize: font.size.s, fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-});
+const SMALL = 'font-body text-small text-ink-muted tabular-nums';

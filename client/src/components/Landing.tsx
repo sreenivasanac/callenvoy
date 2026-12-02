@@ -2,16 +2,15 @@
 // and the email sign-in.
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { useSession } from '../hooks';
 import { track } from '../platform/analytics';
 import { scrollToId } from '../platform/scroll';
-import { border, color, countdownHeight, font, gateWidth, heroColumns, lineHeight, radius, readWidth, space, useWide } from '../theme';
 import { ExampleCard, useExamples } from './Examples';
 import { Loading } from './Loading';
 import { PublicPage, REPO_URL } from './Public';
 import { SignInForm } from './SignIn';
-import { Button, Card, Pill, Stack, StepNumber, T, TextLink, text } from './ui';
+import { Button, Card, Pill, T, TextLink } from './ui';
 
 const ID = { sample: 'example-call', start: 'get-started', email: 'signin-email' };
 
@@ -26,6 +25,7 @@ const KEYS = [
   ['Real calls run on your accounts', 'You add your own Twilio key (the phone line) and OpenAI key (the AI). CallEnvoy places your calls with them and with nothing else.'],
   ['About 3 to 7 cents a minute, paid to them', 'Twilio and OpenAI bill you directly. CallEnvoy charges nothing and adds nothing on top.'],
 ];
+const OPEN_SOURCE = ['Open source', 'Read how it works, report a problem, or run your own copy on your own server. The code is on GitHub.'];
 const FAQ: [string, string][] = [
   ['Will they know it is an AI?', 'It says it is calling on your behalf. It does not announce that it is an AI. If someone sincerely asks, it says it is an AI assistant. It never claims to be you.'],
   ['Are calls recorded?', 'Yes at first, so you can hear what was said. You can turn recording off in Settings, or for one call. Some US states require everyone on a call to agree to a recording. That is your responsibility as the caller.'],
@@ -36,7 +36,6 @@ const FAQ: [string, string][] = [
 ];
 
 export function Landing() {
-  const wide = useWide();
   const { signin } = useLocalSearchParams<{ signin?: string }>();
   const { data: examples, error, retry } = useExamples();
   const start = () => scrollToId(ID.start, ID.email);
@@ -48,13 +47,14 @@ export function Landing() {
   const demo = me?.demo !== false; // this server has a demo line (an older server does not say: then it has one)
   return (
     <PublicPage title="CallEnvoy: an AI that makes your phone calls" onSignIn={start}>
-      <View style={[s.hero, wide && s.heroWide]}>
-        <View style={[s.pitch, wide && { flex: heroColumns[0] }, wide && s.pitchWide]}>
-          <T v="hero" style={!wide && s.heroNarrow}>
-            An AI that makes your phone calls
+      {/* The first screen: the headline, one sentence, the two actions, and a real call to play. */}
+      <View className="gap-8 pt-8 lg:flex-row lg:items-start lg:gap-12 lg:pt-16">
+        <View className="gap-5 lg:flex-5 lg:pt-6">
+          <T v="hero">An AI that makes your phone calls</T>
+          <T v="soft" className="max-w-read text-heading">
+            It gets through the phone menu, waits on hold, and talks to the person. You can listen in and take over at any time.
           </T>
-          <Text style={s.lead}>It gets through the phone menu, waits on hold, and talks to the person. You can listen in and take over at any time.</Text>
-          <View style={s.actions}>
+          <View className="flex-row flex-wrap gap-3">
             <Button
               label="Get started"
               onPress={() => {
@@ -73,119 +73,116 @@ export function Landing() {
           </View>
           <T v="fine">{demo ? 'Sign in with an email link. Your first call, to our demo line, is free.' : 'Sign in with an email link. Calls run on your own Twilio and OpenAI keys.'}</T>
         </View>
-        <View style={wide && { flex: heroColumns[1] }}>
+        <View className="gap-1 lg:flex-6">
           {example ? <ExampleCard example={example} id={ID.sample} /> : <Loading error={error} retry={retry} label="Loading the example call" />}
-          <View style={s.more}>
+          <View className="items-end">
             <TextLink label="More example calls" onPress={() => router.push('/examples')} />
           </View>
         </View>
       </View>
 
       <Section title="How it works">
-        <View style={[s.steps, wide && s.row]}>
+        <View role="list">
           {STEPS.map(([title, body], i) => (
-            <View key={title} style={[s.step, wide && s.fill]}>
-              <StepNumber n={i + 1} />
-              <T v="h3">{title}</T>
-              <T v="soft">{body}</T>
+            <View key={title} role="listitem" className="flex-row gap-4 border-t border-line py-4">
+              <Text className="w-6 font-mono text-body text-ink-muted" aria-hidden>
+                {i + 1}
+              </Text>
+              <View className="flex-1 gap-1">
+                <T v="h3">{title}</T>
+                <T v="soft">{body}</T>
+              </View>
             </View>
           ))}
+        </View>
+        <View className="gap-4 border-t border-line pt-4">
+          <T v="h3">Two ways to start a call</T>
+          <View className="gap-6 md:flex-row">
+            <View className="gap-2 md:flex-1">
+              <T v="label">From your AI agent</T>
+              <T v="soft">Add CallEnvoy to Claude, ChatGPT, Codex, or Cursor through MCP. Then ask in your own words:</T>
+              <View className="rounded-control bg-sunken px-3.5 py-3">
+                <T v="base">“Call my internet provider and get the wrong $30 charge taken off my October bill. Ask for a reference number.”</T>
+              </View>
+            </View>
+            <View className="gap-2 md:flex-1">
+              <T v="label">From this website</T>
+              <T v="soft">Fill in the number, the business, and the goal. Follow the call live with its transcript, and join it from your browser or your phone.</T>
+            </View>
+          </View>
         </View>
       </Section>
 
       <Section title="It is your call. Step in when you want." intro="Most phone agents work alone. This one lets you listen and take the call, from the browser or your phone.">
-        <View style={[s.split, wide && s.row]}>
-          <View style={[s.points, wide && s.fill]}>
+        <View className="gap-6 md:flex-row md:items-start">
+          <View className="md:flex-1">
             <Point title="Listen in">Hear both sides live while the AI works. Nobody on the call hears you.</Point>
             <Point title="Take over">One button, and you are talking. The AI goes silent and keeps following.</Point>
             <Point title="Hand back">Give the call back when your part is done. The AI carries on from what was said.</Point>
             <Point title="Hold for me">Or let it only do the waiting. It alerts you when a person answers, then rings your phone.</Point>
           </View>
-          <View style={wide && s.fill}>
+          <View className="md:flex-1">
             <AlertPicture />
           </View>
         </View>
       </Section>
 
       <Section title="Your keys, your bill" intro="CallEnvoy is not a paid service. It is the software. The calls run on accounts you own.">
-        <View style={[s.steps, wide && s.row]}>
-          {[demo ? DEMO_FACT : SECRET_FACT, ...KEYS].map(([title, body]) => (
-            <View key={title} style={[s.fact, wide && s.fill]}>
-              <T v="h3">{title}</T>
-              <T v="soft">{body}</T>
-            </View>
+        <View>
+          {[demo ? DEMO_FACT : SECRET_FACT, ...KEYS, OPEN_SOURCE].map(([title, body]) => (
+            <Point key={title} title={title}>
+              {body}
+            </Point>
           ))}
         </View>
-      </Section>
-
-      <Section title="Two ways to start a call">
-        <View style={[s.steps, wide && s.row]}>
-          <Card style={[s.way, wide && s.fill]}>
-            <T v="h3">From your AI agent</T>
-            <T v="soft">Add CallEnvoy to Claude, ChatGPT, Codex, or Cursor through MCP. Then ask in your own words:</T>
-            <View style={s.quote}>
-              <Text style={text.base}>“Call my internet provider and get the wrong $30 charge taken off my October bill. Ask for a reference number.”</Text>
-            </View>
-          </Card>
-          <Card style={[s.way, wide && s.fill]}>
-            <T v="h3">From this website</T>
-            <T v="soft">Fill in the number, the business, and the goal. Follow the call live with its transcript, and join it from your browser or your phone.</T>
-          </Card>
-        </View>
-      </Section>
-
-      <Section title="Open source">
-        <View style={s.readable}>
-          <T v="soft">Read how it works, report a problem, or run your own copy on your own server. The code is on GitHub.</T>
-          <Button
-            label="See the code on GitHub"
-            kind="secondary"
-            onPress={() => {
-              track('github');
-              void Linking.openURL(REPO_URL);
-            }}
-          />
-        </View>
+        <Button
+          label="See the code on GitHub"
+          kind="secondary"
+          onPress={() => {
+            track('github');
+            void Linking.openURL(REPO_URL);
+          }}
+        />
       </Section>
 
       <Section title="Questions">
-        <View style={s.readable}>
+        <View className="max-w-read">
           {FAQ.map(([q, a]) => (q === 'What does it cost?' && demo ? [q, a.replace('CallEnvoy is free.', 'CallEnvoy is free. The demo line call costs you nothing.')] : [q, a])).map(([q, a]) => (
             <Faq key={q} q={q} a={a} />
           ))}
-          <TextLink label="Read the privacy page" onPress={() => router.push('/privacy')} />
         </View>
+        <TextLink label="Read the privacy page" onPress={() => router.push('/privacy')} />
       </Section>
 
-      <View nativeID={ID.start} role="region" aria-labelledby="get-started-title" style={s.start}>
-        <Card>
-          <Stack>
-            <View>
-              <T v="h1" level={2} id="get-started-title">
-                Get started
-              </T>
-              <T v="muted">Enter your email. We send a one-time link. No password, no card.</T>
-            </View>
-            <SignInForm fieldId={ID.email} />
-          </Stack>
+      {/* A panel: the form is acted on as one unit, and the links above scroll to it. */}
+      <View nativeID={ID.start} role="region" aria-labelledby="get-started-title" className="mt-16 w-full max-w-gate self-center">
+        <Card className="gap-3.5">
+          <View className="gap-1">
+            <T v="h1" level={2} id="get-started-title">
+              Get started
+            </T>
+            <T v="muted">Enter your email. We send a one-time link. No password, no card.</T>
+          </View>
+          <SignInForm fieldId={ID.email} />
         </Card>
       </View>
     </PublicPage>
   );
 }
 
-/** A titled part of the page (h2), a landmark region named by its title. */
+/** A titled part of the page (h2), a landmark region named by its title. From 1024 px the title and the intro
+ *  sit in a column at the left and the content at the right; below that, one under the other. */
 function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   const titleId = `${title.toLowerCase().replace(/\W+/g, '-')}-title`;
   return (
-    <View role="region" aria-labelledby={titleId} style={s.section}>
-      <View style={s.readable}>
-        <T v="h1" level={2} id={titleId} style={s.sectionTitle}>
+    <View role="region" aria-labelledby={titleId} className="mt-16 gap-6 border-t border-line pt-8 lg:flex-row lg:gap-12">
+      <View className="max-w-read gap-2 lg:flex-2">
+        <T v="h1" level={2} id={titleId}>
           {title}
         </T>
         {intro ? <T v="muted">{intro}</T> : null}
       </View>
-      {children}
+      <View className="gap-6 lg:flex-5">{children}</View>
     </View>
   );
 }
@@ -194,15 +191,15 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 function Faq({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <View style={s.faq}>
-      <Pressable role="button" aria-expanded={open} onPress={() => setOpen(!open)} style={s.question}>
-        <Text style={[text.body, s.questionText]}>{q}</Text>
-        <Text style={s.sign} aria-hidden>
+    <View className="self-stretch border-t border-line">
+      <Pressable role="button" aria-expanded={open} onPress={() => setOpen(!open)} className="min-h-11 flex-row items-center gap-3 py-3 hover:bg-sunken">
+        <Text className="flex-1 font-body text-body font-semibold text-ink">{q}</Text>
+        <Text className="w-5 text-center font-mono text-heading text-ink-muted" aria-hidden>
           {open ? '−' : '+'}
         </Text>
       </Pressable>
       {open ? (
-        <T v="soft" style={s.answer}>
+        <T v="soft" className="max-w-read pb-4">
           {a}
         </T>
       ) : null}
@@ -210,70 +207,44 @@ function Faq({ q, a }: { q: string; a: string }) {
   );
 }
 
+/** A name and what it means, in a list under hairlines. */
 function Point({ title, children }: { title: string; children: string }) {
   return (
-    <View style={s.point}>
+    <View className="gap-1 self-stretch border-t border-line py-3">
       <T v="h3">{title}</T>
-      <T v="soft">{children}</T>
+      <T v="soft" className="max-w-read">
+        {children}
+      </T>
     </View>
   );
 }
 
-/** A picture of the alert, built from the console's own parts. Not a control: hidden from assistive tech. */
+/** A picture of the alert, built from the console's own parts. Not a control: hidden from assistive tech.
+ *  The dot does not pulse here: nothing on this page waits for the visitor. */
 function AlertPicture() {
   return (
-    <View style={s.picture} aria-hidden pointerEvents="none">
-      <View style={s.pictureHead}>
-        <View style={s.fill}>
-          <Text style={s.pictureTitle}>A person is on the line</Text>
-          <Text style={text.fine}>Northstar Internet, billing</Text>
+    <View className="gap-3 rounded-box border-2 border-attn bg-surface p-5" aria-hidden pointerEvents="none">
+      <View className="flex-row flex-wrap items-start gap-3">
+        <View className="flex-1">
+          <T v="h2" level={3}>
+            A person is on the line
+          </T>
+          <T v="fine">Northstar Internet, billing</T>
         </View>
-        <Pill label="Waiting for you" tone="alert" live />
+        <Pill label="Waiting for you" tone="alert" />
       </View>
-      <View style={s.countdown}>
-        <View style={s.countdownFill} />
+      <View className="gap-1.5">
+        <View className="h-2 overflow-hidden rounded-full bg-line">
+          <View className="h-full w-3/5 bg-attn" />
+        </View>
+        <T v="fine" className="tabular-nums">
+          Your phone rings in 12 s
+        </T>
       </View>
-      <Text style={text.fine}>Your phone rings in 12 s</Text>
-      <View style={s.pictureButtons}>
+      <View className="flex-row flex-wrap gap-2">
         <Button label="Join now" kind="go" />
         <Button label="Listen first" kind="secondary" />
       </View>
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  row: { flexDirection: 'row' },
-  hero: { gap: space.x4, paddingTop: space.x4 },
-  heroWide: { flexDirection: 'row', alignItems: 'flex-start', gap: space.x5, paddingTop: space.x5 + space.xl },
-  pitch: { gap: space.xxl },
-  pitchWide: { paddingTop: space.x3 },
-  heroNarrow: { fontSize: font.size.heroNarrow, lineHeight: font.size.heroNarrow * font.heroLineHeight, letterSpacing: font.tracking.head },
-  lead: { color: color.soft, fontSize: font.size.big, lineHeight: font.size.big * lineHeight },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.ml },
-  more: { marginTop: space.ml, alignItems: 'flex-end' },
-  section: { gap: space.x3, marginTop: space.x5 + space.x4 },
-  sectionTitle: { marginBottom: space.xs },
-  readable: { maxWidth: readWidth, gap: space.ml, alignItems: 'flex-start' },
-  steps: { gap: space.x3 },
-  step: { gap: space.ml, borderTopWidth: border.outline, borderTopColor: color.fg, paddingTop: space.xl },
-  fact: { gap: space.sm, borderTopWidth: border.thin, borderTopColor: color.edge, paddingTop: space.xl },
-  split: { gap: space.x4 },
-  points: { gap: space.xxl },
-  point: { gap: space.xs },
-  way: { gap: space.ml },
-  quote: { backgroundColor: color.card2, borderRadius: radius.m, paddingVertical: space.ml, paddingHorizontal: space.l },
-  faq: { alignSelf: 'stretch', borderTopWidth: border.thin, borderTopColor: color.line },
-  question: { flexDirection: 'row', alignItems: 'center', gap: space.ml, paddingVertical: space.l },
-  questionText: { flex: 1, fontWeight: font.weight.semi },
-  sign: { color: color.muted, fontSize: font.size.big, width: space.xxl, textAlign: 'center' },
-  answer: { paddingBottom: space.xl },
-  start: { alignSelf: 'center', width: '100%', maxWidth: gateWidth + space.x5 * 2, marginTop: space.x5 + space.x4 },
-  picture: { backgroundColor: color.card, borderWidth: border.outline, borderColor: color.brand, borderRadius: radius.xl, padding: space.xxl, gap: space.ml },
-  pictureHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.ml },
-  pictureTitle: { fontFamily: font.display, color: color.fg, fontSize: font.size.h2, fontWeight: font.weight.bold },
-  pictureButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  countdown: { height: countdownHeight, backgroundColor: color.line, borderRadius: radius.pill, overflow: 'hidden' },
-  countdownFill: { height: '100%', width: '60%', backgroundColor: color.brand },
-});

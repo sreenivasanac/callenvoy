@@ -1,13 +1,13 @@
 // The frame of the public pages (product page, examples, privacy, terms): the bar, the page column, the footer.
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { useSession } from '../hooks';
 import { setTitle } from '../platform/head';
-import { border, color, maxContent, readWidth, space, useWide } from '../theme';
+import { useWide } from '../theme';
 import { AppBar, BarLink } from './TopBar';
 import { track } from '../platform/analytics';
-import { Button, T, text, TextLink } from './ui';
+import { Button, T, TextLink } from './ui';
 
 export const REPO_URL = 'https://github.com/sreenivasanac/callenvoy';
 const open = (url: string) => void Linking.openURL(url);
@@ -19,10 +19,10 @@ export function PublicPage({ title, children, onSignIn }: { title: string; child
   const path = usePathname();
   useEffect(() => setTitle(title), [title]);
   return (
-    <View style={s.fill}>
+    <View className="flex-1">
       <AppBar>
-        <View style={s.fill} />
-        <View style={s.nav} role="navigation" aria-label="Site">
+        <View className="flex-1" />
+        <View className="flex-row items-center" role="navigation" aria-label="Site">
           <BarLink label="Examples" on={path === '/examples'} onPress={() => router.push('/examples')} />
           {wide ? <BarLink label="GitHub" onPress={() => open(REPO_URL)} /> : null}
         </View>
@@ -40,13 +40,14 @@ export function PublicPage({ title, children, onSignIn }: { title: string; child
           />
         )}
       </AppBar>
-      <ScrollView style={s.fill} contentContainerStyle={s.page}>
-        <View role="main" style={s.main}>
+      {/* The public pages have no side navigation, so the column sits in the middle. */}
+      <ScrollView className="flex-1" contentContainerClassName="w-full max-w-content grow self-center px-4 pb-8 md:px-6">
+        <View role="main" className="grow">
           {children}
         </View>
-        <View role="contentinfo" style={s.footer}>
-          <Text style={text.fine}>CallEnvoy is open source and run by one person. It comes with no warranty.</Text>
-          <View style={s.links}>
+        <View role="contentinfo" className="mt-16 gap-1 border-t border-line pt-4">
+          <T v="fine">CallEnvoy is open source and run by one person. It comes with no warranty.</T>
+          <View className="flex-row flex-wrap gap-x-4">
             <TextLink label="Examples" onPress={() => router.push('/examples')} />
             <TextLink label="Privacy" onPress={() => router.push('/privacy')} />
             <TextLink label="Terms" onPress={() => router.push('/terms')} />
@@ -62,19 +63,15 @@ export function PublicPage({ title, children, onSignIn }: { title: string; child
 export function TextPage({ title, updated, intro, sections }: { title: string; updated: string; intro: string; sections: [string, string[]][] }) {
   return (
     <PublicPage title={`${title} - CallEnvoy`}>
-      <View style={s.read}>
-        <T v="h1" style={s.h1}>
-          {title}
-        </T>
-        <T v="fine">{`Last changed ${updated}`}</T>
-        <T v="soft" style={s.intro}>
-          {intro}
-        </T>
+      <View className="max-w-read gap-6 pt-8 md:pt-12">
+        <View className="gap-1">
+          <T v="h1">{title}</T>
+          <T v="fine">{`Last changed ${updated}`}</T>
+        </View>
+        <T v="soft">{intro}</T>
         {sections.map(([head, paragraphs]) => (
-          <View key={head} style={s.section}>
-            <T v="h2" style={s.h2}>
-              {head}
-            </T>
+          <View key={head} className="gap-2 border-t border-line pt-4">
+            <T v="h2">{head}</T>
             {paragraphs.map((p) => (
               <T key={p} v="body">
                 {p}
@@ -86,17 +83,3 @@ export function TextPage({ title, updated, intro, sections }: { title: string; u
     </PublicPage>
   );
 }
-
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  nav: { flexDirection: 'row', alignItems: 'center' },
-  page: { width: '100%', maxWidth: maxContent, alignSelf: 'center', paddingHorizontal: space.xl, paddingBottom: space.x4, flexGrow: 1 },
-  main: { flexGrow: 1 },
-  footer: { marginTop: space.x5 + space.x3, paddingTop: space.xl, borderTopWidth: border.thin, borderTopColor: color.line, gap: space.sm },
-  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.xs },
-  read: { maxWidth: readWidth, paddingTop: space.x5, gap: space.ml },
-  h1: { marginBottom: 0 },
-  h2: { marginBottom: 0 },
-  intro: { marginTop: space.sm },
-  section: { gap: space.sm, marginTop: space.xl },
-});

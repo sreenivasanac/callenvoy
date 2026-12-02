@@ -2,12 +2,11 @@
 // A value is typed once into a password field, stored encrypted, and never shown again: the page gets a label
 // and a hint such as "ends in 89". The AI model never sees a value; the server says it or keys it in.
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { api, ApiError, type Secret, type Secrets } from '../api';
 import { day } from '../format';
-import { border, color, font, space } from '../theme';
 import { Loading } from './Loading';
-import { Button, Card, Cell, Note, Row, Stack, T, TextField, text } from './ui';
+import { Button, Cell, Note, Row, Section, T, TextField } from './ui';
 
 const HOW = [
   'A value is saved encrypted and never shown again, not to you, not to an agent, not to the admin.',
@@ -28,20 +27,17 @@ export function useSecrets() {
   return { state, setState, error, load };
 }
 
-export function ProtectedDetailsCard({ id }: { id?: string }) {
+export function ProtectedDetails({ id }: { id?: string }) {
   const { state, setState, error, load } = useSecrets();
   return (
-    <Card label="Protected details" id={id}>
-      <Stack>
-        <View>
-          <T v="h2">Protected details</T>
-          <T v="muted">Secrets a call may have to give, such as a Social Security number or an account PIN.</T>
-        </View>
-        <View style={s.how}>
+    <View nativeID={id}>
+      <Section title="Protected details">
+        <T v="muted">Secrets a call may have to give, such as a Social Security number or an account PIN.</T>
+        <View className="gap-1.5">
           {HOW.map((line) => (
-            <Text key={line} style={[text.base, s.soft]}>
+            <T key={line} v="base" className="text-ink-soft">
               {line}
-            </Text>
+            </T>
           ))}
         </View>
         <T v="fine">
@@ -69,8 +65,8 @@ export function ProtectedDetailsCard({ id }: { id?: string }) {
             )}
           </>
         )}
-      </Stack>
-    </Card>
+      </Section>
+    </View>
   );
 }
 
@@ -88,15 +84,11 @@ function SecretRow({ secret, onChange }: { secret: Secret; onChange: (next: Secr
     }
   };
   return (
-    <View style={s.row} role="group" aria-label={secret.label}>
-      <View style={s.fill}>
-        <Text style={[text.body, s.strong]}>{secret.label}</Text>
-        <Text style={[text.fine, s.num]}>{`${secret.hint === 'saved' ? 'Saved' : `Saved, ${secret.hint}`} · since ${day(secret.created_at)}`}</Text>
-        {error ? (
-          <Text role="alert" style={text.err}>
-            {error}
-          </Text>
-        ) : null}
+    <View className="flex-row flex-wrap items-center gap-3 border-t border-line py-3" role="group" aria-label={secret.label}>
+      <View className="min-w-0 flex-1">
+        <T className="font-semibold">{secret.label}</T>
+        <T v="fine" className="tabular-nums">{`${secret.hint === 'saved' ? 'Saved' : `Saved, ${secret.hint}`} · since ${day(secret.created_at)}`}</T>
+        {error ? <T v="err">{error}</T> : null}
       </View>
       <Button label={busy ? 'Removing...' : 'Remove'} a11yLabel={`Remove ${secret.label}`} kind="outline" size="small" busy={busy} onPress={remove} />
     </View>
@@ -128,8 +120,8 @@ function AddSecret({ onChange }: { onChange: (next: Secrets) => void }) {
     setBusy(false);
   };
   return (
-    <View style={s.add}>
-      <Text style={text.subhead}>Add one</Text>
+    <View className="gap-3 border-t border-line pt-3.5">
+      <T v="subhead">Add one</T>
       <Row>
         <Cell>
           <TextField label="What it is" value={label} onChangeText={setLabel} placeholder="For example SSN" maxLength={40} autoComplete="off" error={errors.label} help="The AI knows only this name." />
@@ -150,25 +142,8 @@ function AddSecret({ onChange }: { onChange: (next: Secrets) => void }) {
           />
         </Cell>
       </Row>
-      {errors.form ? (
-        <Text role="alert" style={text.err}>
-          {errors.form}
-        </Text>
-      ) : null}
-      <View style={s.actions}>
-        <Button label={busy ? 'Saving...' : 'Save it'} kind="secondary" busy={busy} onPress={save} />
-      </View>
+      {errors.form ? <T v="err">{errors.form}</T> : null}
+      <Button label={busy ? 'Saving...' : 'Save it'} kind="secondary" busy={busy} onPress={save} />
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  fill: { flex: 1, minWidth: 0 },
-  how: { gap: space.s },
-  soft: { color: color.soft },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.ml, paddingVertical: space.l, borderTopWidth: border.thin, borderTopColor: color.line },
-  strong: { fontWeight: font.weight.bold },
-  num: { fontVariant: ['tabular-nums'] },
-  add: { gap: space.ml, paddingTop: space.l, borderTopWidth: border.thin, borderTopColor: color.line },
-  actions: { flexDirection: 'row' },
-});

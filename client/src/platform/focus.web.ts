@@ -1,20 +1,7 @@
-// Web: a focus-visible ring of its own (theme focusRing) for elements marked with dataSet={FOCUS_RING}.
-// The default ring (index.html) is the brand colour, which the playing transcript line also uses.
-import { focusRing } from '../theme';
+// Web: a focus-visible ring of its own (global.css, [data-focus="ring"]) for controls that also show a selected
+// state in the accent colour (the playing transcript line, the seek bar), where the default ring would not stand out.
 
-const FOCUS_RING = { focus: 'ring' } as const;
-
-function installFocusRing() {
-  if (document.getElementById('ce-focus-ring')) return;
-  const style = document.createElement('style');
-  style.id = 'ce-focus-ring';
-  const { color, width, offset } = focusRing;
-  style.textContent = `[data-focus="ring"]:focus-visible { outline: ${width}px solid ${color} !important; outline-offset: ${offset}px; }`;
-  document.head.appendChild(style);
-}
-
-/** Props for an element that gets the ring. The style is added to the page on first use. */
+/** Props for an element that gets the ring. */
 export function focusRingProps() {
-  installFocusRing();
-  return { dataSet: FOCUS_RING };
+  return { dataSet: { focus: 'ring' } as const };
 }

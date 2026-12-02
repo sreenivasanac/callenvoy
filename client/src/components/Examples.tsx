@@ -1,16 +1,15 @@
 // Recorded example calls (public/examples): the card with the call line, the player and the transcript, and the
 // /examples page that lists them.
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { WEB_BASE } from '../api';
 import { duration } from '../format';
 import { sampleStep, sampleToCall, type Example, type SampleCall } from '../sample';
-import { border, color, font, radius, space } from '../theme';
 import { TranscriptLog } from './CallDetail';
 import { CallLine } from './CallLine';
 import { Loading } from './Loading';
 import { RecordingPlayer, usePlayer } from './RecordingPlayer';
-import { Pill, T, text } from './ui';
+import { Pill, T } from './ui';
 
 const DIR = `${WEB_BASE}/examples`;
 const STEP_TONE = ['info', 'info', 'hold', 'ok', 'ok', 'done'] as const;
@@ -36,7 +35,8 @@ function useJson<T>(url: string) {
 export const useExamples = () => useJson<Example[]>(`${DIR}/index.json`);
 
 /** One recorded call: what was asked, the call line that follows the recording, the player, the transcript
- *  (click a line to jump), and the result. `id`: for a link that scrolls here. */
+ *  (click a line to jump), and the result. `id`: for a link that scrolls here.
+ *  A panel, because it is played and clicked as one unit. */
 export function ExampleCard({ example, id, transcriptHeight = 300 }: { example: Example; id?: string; transcriptHeight?: number }) {
   const { data: sample, error, retry } = useJson<SampleCall>(`${DIR}/${example.transcript}`);
   const url = `${DIR}/${example.audio}`;
@@ -45,27 +45,29 @@ export function ExampleCard({ example, id, transcriptHeight = 300 }: { example: 
   const step = sample ? sampleStep(sample.lines, player.time, player.duration) : 0;
   const started = player.playing || player.time > 0;
   return (
-    <View nativeID={id} style={s.card} role="region" aria-label={`Example call: ${example.title}`}>
-      <View style={s.head}>
-        <View style={s.fill}>
-          <Text style={text.fine}>{`A real call, ${duration(example.duration_seconds)} long`}</Text>
-          <T v="h3" level={3} style={s.title}>
+    <View nativeID={id} className="gap-3.5 rounded-box border border-line bg-surface p-4 md:p-5" role="region" aria-label={`Example call: ${example.title}`}>
+      <View className="flex-row items-start gap-3">
+        <View className="min-w-0 flex-1">
+          <T v="h2" level={3}>
             {example.business}
           </T>
+          <T v="fine" className="tabular-nums">{`A real call, ${duration(example.duration_seconds)} long`}</T>
         </View>
         {step === 5 ? <Pill label="Done" tone="done" /> : started ? <Pill label="Playing" tone="info" live /> : null}
       </View>
-      {example.note ? <Text style={[text.base, s.note]}>{example.note}</Text> : null}
-      <View style={s.asked}>
-        <Text style={text.label}>The user asked their agent</Text>
-        <Text style={text.base}>{`“${example.asked}”`}</Text>
+      {example.note ? <T v="fine">{example.note}</T> : null}
+      <View className="gap-1 rounded-control bg-sunken px-3.5 py-3">
+        <T v="label">The user asked their agent</T>
+        <T v="base">{`“${example.asked}”`}</T>
       </View>
       <CallLine at={started ? step : -1} tone={STEP_TONE[step]} short />
       <RecordingPlayer player={player} url={url} />
       {call ? <TranscriptLog call={call} player={player} bare height={transcriptHeight} /> : <Loading error={error} retry={retry} label="Loading the transcript" />}
-      <View style={s.result}>
-        <Text style={text.label}>The result</Text>
-        <Text style={[text.base, s.strong]}>{example.outcome}</Text>
+      <View className="gap-1 border-t border-line pt-3">
+        <T v="label">The result</T>
+        <T v="base" className="font-semibold">
+          {example.outcome}
+        </T>
       </View>
     </View>
   );
@@ -75,30 +77,15 @@ export function ExampleCard({ example, id, transcriptHeight = 300 }: { example: 
 export function ExamplesList() {
   const { data, error, retry } = useExamples();
   if (!data) return <Loading error={error} retry={retry} label="Loading the example calls" />;
+  if (data.length === 0) return <T v="muted">No example calls are published on this server.</T>;
   return (
-    <View style={s.list}>
+    <View className="gap-10">
       {data.map((e) => (
-        <View key={e.slug} style={s.item}>
-          <T v="h2" style={s.itemTitle}>
-            {e.title}
-          </T>
+        <View key={e.slug} className="gap-3 border-t border-line pt-4">
+          <T v="h2">{e.title}</T>
           <ExampleCard example={e} id={e.slug} transcriptHeight={420} />
         </View>
       ))}
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  fill: { flex: 1, minWidth: 0 },
-  card: { backgroundColor: color.card, borderWidth: border.thin, borderColor: color.line, borderRadius: radius.xl, padding: space.xxl, gap: space.l, boxShadow: `0 18px 40px ${color.shadow}` },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.ml },
-  title: { fontFamily: font.display, fontSize: font.size.big },
-  note: { color: color.muted },
-  asked: { backgroundColor: color.card2, borderRadius: radius.m, paddingVertical: space.ml, paddingHorizontal: space.l },
-  result: { borderTopWidth: border.thin, borderTopColor: color.line, paddingTop: space.ml },
-  strong: { fontWeight: font.weight.semi },
-  list: { gap: space.x5 },
-  item: { gap: space.ml },
-  itemTitle: { marginBottom: 0 },
-});
