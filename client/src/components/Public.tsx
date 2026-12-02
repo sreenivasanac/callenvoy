@@ -1,13 +1,13 @@
 // The frame of the public pages (product page, examples, privacy, terms): the bar, the page column, the footer.
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { useSession } from '../hooks';
 import { setTitle } from '../platform/head';
 import { useWide } from '../theme';
 import { AppBar, BarLink } from './TopBar';
 import { track } from '../platform/analytics';
-import { Button, T, TextLink } from './ui';
+import { Button, InlineLink, T, TextLink } from './ui';
 
 export const REPO_URL = 'https://github.com/sreenivasanac/callenvoy';
 const open = (url: string) => void Linking.openURL(url);
@@ -63,9 +63,9 @@ export function PublicPage({ title, children, onSignIn }: { title: string; child
 function linked(p: string) {
   return p.split(/(https:\/\/[^\s]+[^\s.,)])/).map((part, i) =>
     i % 2 ? (
-      <Text key={i} role="link" onPress={() => open(part)} className="font-semibold text-link underline">
+      <InlineLink key={i} onPress={() => open(part)}>
         {part}
-      </Text>
+      </InlineLink>
     ) : (
       part
     ),

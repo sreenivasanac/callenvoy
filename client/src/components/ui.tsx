@@ -246,6 +246,21 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
   );
 }
 
+/** A link inside a sentence. It is text, so it wraps with the words around it; Enter opens it, as a click does
+ *  (React Native Web gives a text link a place in the tab order but no key handling). */
+export function InlineLink({ children, onPress }: { children: string; onPress: () => void }) {
+  return (
+    <Text
+      role="link"
+      onPress={onPress}
+      {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === 'Enter' && (e.preventDefault(), onPress()) } as object)}
+      className="font-semibold text-link underline"
+    >
+      {children}
+    </Text>
+  );
+}
+
 /** Spread on a View: the slow pulse of something that waits for the user (global.css; off with reduced motion). */
 export const PULSE = { dataSet: { pulse: 'on' } } as object;
 
@@ -613,7 +628,7 @@ export function SwitchRow({
         disabled={disabled}
         onPress={() => onChange(!value)}
         // Space toggles a switch (React Native Web presses on Enter only, unless the role is button).
-        {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === ' ' && (e.preventDefault(), onChange(!value)) } as object)}
+        {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === ' ' && !disabled && (e.preventDefault(), onChange(!value)) } as object)}
         className="min-h-11 flex-none justify-center aria-disabled:opacity-50"
       >
         <View className={cx('h-6 w-10 justify-center rounded-full px-0.5 transition-colors duration-150', value ? 'bg-accent' : 'bg-edge')}>

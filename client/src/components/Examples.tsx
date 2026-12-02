@@ -63,7 +63,7 @@ export function ExampleCard({ example, id, transcriptHeight = 300 }: { example: 
       <CallLine at={started ? step : -1} tone={STEP_TONE[step]} short />
       <RecordingPlayer player={player} url={url} />
       {call ? <TranscriptLog call={call} player={player} bare height={transcriptHeight} /> : <Loading error={error} retry={retry} label="Loading the transcript" />}
-      <View className="gap-1 border-t border-line pt-3">
+      <View className="gap-1">
         <T v="label">The result</T>
         <T v="base" className="font-semibold">
           {example.outcome}

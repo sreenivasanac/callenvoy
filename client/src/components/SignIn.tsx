@@ -1,13 +1,13 @@
 // Console sign-in by a one-time email link (plan round 2, B1; round 3 B1). The session is an HttpOnly cookie.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useNow, useSession } from '../hooks';
 import { loadLocal, saveLocal } from '../platform/storage';
 import { AFTER_SIGNIN } from './Connect';
 import { Brand } from './TopBar';
-import { Button, CopyBlock, Gate, Note, Stack, T, TextField, TextLink } from './ui';
+import { Button, CopyBlock, Gate, InlineLink, Note, Stack, T, TextField } from './ui';
 
 const RESEND_SECONDS = 30;
 const SIGNIN_COMMAND = 'uv run python -m callenvoy.signin';
@@ -93,13 +93,7 @@ export function SignInForm({ fieldId }: { fieldId: string }) {
       {/* One sentence with two links in it; it wraps as words on a phone. */}
       <T v="fine">
         By signing in you agree to the{' '}
-        <Text role="link" onPress={() => router.push('/terms')} className="font-semibold text-link underline">
-          terms
-        </Text>{' '}
-        and the{' '}
-        <Text role="link" onPress={() => router.push('/privacy')} className="font-semibold text-link underline">
-          privacy page
-        </Text>
+        <InlineLink onPress={() => router.push('/terms')}>terms</InlineLink> and the <InlineLink onPress={() => router.push('/privacy')}>privacy page</InlineLink>
         .
       </T>
     </Stack>
