@@ -12,7 +12,7 @@ export function StatusBadge({ call }: { call: Call }) {
   const st = statusLabel(call);
   const owner = ownerLabel(call);
   return (
-    <View style={s.badges}>
+    <View className="shrink flex-row flex-wrap items-center gap-1.5 dirb:gap-x-3">
       {call.direction === 'inbound' && <Pill label="Incoming" tone="info" />}
       <Pill label={st.text} tone={st.tone} live={st.live} />
       {owner && <Pill label={owner.text} tone={owner.tone} live={owner.live} />}
@@ -142,7 +142,6 @@ export function EmptyCalls() {
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center', flexShrink: 1 },
   cols: { flexDirection: 'row', alignItems: 'center', gap: space.ml },
   divider: { borderTopWidth: border.thin, borderTopColor: color.line },
   row: { paddingVertical: space.ml, paddingHorizontal: space.xs, gap: space.xxs },

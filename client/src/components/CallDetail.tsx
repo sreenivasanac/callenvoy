@@ -1,57 +1,102 @@
 // Parts of the call screen: header, transcript (with the recording player when finished), question box, outcome, call options.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type PressableStateCallbackType, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { api, ApiError, type Call, type Line, type Mode, type Question } from '../api';
 import { callSeconds, clock, costText, duration, ENDED_BY, lineAt, mergeLines, modeLine, money, phone, RESULT_TEXT, statusLabel, stepIndex, when } from '../format';
 import { useNow } from '../hooks';
 import { focusRingProps } from '../platform/focus';
-import { border, color, font, lineHeight, lineMaxWidth, radius, space, transcriptHeight, useWide } from '../theme';
+import { DIR } from '../platform/head';
+import { space, transcriptHeight } from '../theme';
 import { CallLine } from './CallLine';
 import { StatusBadge } from './CallList';
 import { RecordingPlayer, usePlayer, type PlayerControl } from './RecordingPlayer';
-import { Button, Card, Disclosure, LiveDot, Note, Pill, Segmented, Stack, SwitchRow, T, TextField, text } from './ui';
+import { Button, Card, cx, Disclosure, LiveDot, Note, Section, Segmented, SwitchRow, T, TextField } from './ui';
 
 const HAND_SCROLL_PAUSE_MS = 5000; // no automatic scrolling this long after the reader scrolled the transcript
 const AUTO_SCROLL_MS = 1000; // scroll events this soon after an automatic scroll are not the reader's
 
+/** A part of the call page. Direction A: a panel. Direction B: a section under a hairline. (Trial.) */
+function Block({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return DIR === 'b' ? (
+    <Section label={label} className={className}>
+      {children}
+    </Section>
+  ) : (
+    <Card label={label} className={cx('gap-3', className)}>
+      {children}
+    </Card>
+  );
+}
+
+/** One fact: a name on the left, its value on the right, a hairline above. */
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <View className="flex-row gap-3.5 border-t border-line py-2">
+      <Text className="w-2/5 max-w-44 shrink font-body text-small text-ink-muted">{name}</Text>
+      <View className="flex-1">{typeof children === 'string' ? <Text className="font-body text-small text-ink tabular-nums">{children}</Text> : children}</View>
+    </View>
+  );
+}
+
+/** Who was called, the state of the call and its length; while it runs, also the goal and the call line. */
 export function CallHeader({ call }: { call: Call }) {
-  const wide = useWide();
   const now = useNow(1000, !call.finished);
   const inbound = call.direction === 'inbound';
-  const times = call.ended_at
-    ? `${when(call.created_at)} – ${clock(call.ended_at)}`
-    : `Started ${clock(call.created_at)}`;
+  const times = call.ended_at ? `${when(call.created_at)} – ${clock(call.ended_at)}` : `Started ${clock(call.created_at)}`;
+  const meta = [call.number ? phone(call.number) : null, times, call.calling_number && !call.finished ? `Caller ID ${phone(call.calling_number)}` : null].filter(Boolean);
   return (
-    <Card>
-      <View style={[s.head, !wide && s.headNarrow]}>
-        <View style={s.fill}>
-          <T v="h2" style={s.h2}>
-            {call.business}
-          </T>
-          <View style={s.meta}>
-            {call.number ? <Text style={s.metaItem}>{phone(call.number)}</Text> : null}
-            <Text style={s.metaItem}>{times}</Text>
-            {call.calling_number && !call.finished ? <Text style={s.metaItem}>{`Caller ID ${phone(call.calling_number)}`}</Text> : null}
+    <View className="gap-4">
+      <View className="gap-3 md:flex-row md:items-start md:justify-between">
+        <View className="min-w-0 flex-1 gap-1">
+          <T v="h1">{call.business}</T>
+          {/* B shows these facts in the side panel on wide screens. */}
+          <View className={cx('flex-row flex-wrap gap-x-4 gap-y-0.5', DIR === 'b' && 'lg:hidden')}>
+            {meta.map((m) => (
+              <Text key={m} className="font-body text-small text-ink-muted tabular-nums">
+                {m}
+              </Text>
+            ))}
           </View>
         </View>
-        <View style={[s.right, !wide && s.rightNarrow]}>
-          <StatusBadge call={call} />
-          <Text style={[s.timer, !wide && s.timerNarrow]} aria-label="Call length">
+        <View className="flex-row flex-wrap items-center gap-3 md:flex-col md:items-end md:gap-1.5 dirb:md:flex-row-reverse dirb:md:items-center dirb:md:gap-4">
+          <Text className="font-num text-title font-bold text-ink tabular-nums" aria-label="Call length">
             {duration(callSeconds(call, now))}
           </Text>
+          <StatusBadge call={call} />
         </View>
       </View>
       {inbound ? (
-        <Text style={[text.soft, s.goal]}>A business called your CallEnvoy number. The call was forwarded to your phone, so there is no transcript.</Text>
+        <T v="soft">A business called your CallEnvoy number. The call was forwarded to your phone, so there is no transcript.</T>
       ) : call.finished ? null : (
         <>
-          <Text style={[text.body, s.goal]}>{call.goal}</Text>
-          <Text style={[text.fine, s.mode]}>{modeLine(call)}</Text>
-          {call.secrets_allowed?.length ? <Text style={[text.fine, s.mode]}>{`May use: ${call.secrets_allowed.join(', ')}`}</Text> : null}
+          <View className="max-w-read gap-1">
+            <T>{call.goal}</T>
+            <View className={cx('gap-1', DIR === 'b' && 'lg:hidden')}>
+              <T v="fine">{modeLine(call)}</T>
+              {call.secrets_allowed?.length ? <T v="fine">{`May use: ${call.secrets_allowed.join(', ')}`}</T> : null}
+            </View>
+          </View>
           <CallLine at={stepIndex(call)} tone={statusLabel(call).tone} />
         </>
       )}
-    </Card>
+    </View>
+  );
+}
+
+/** The call's facts as a list, for the side panel (direction B, wide screens). */
+export function CallDetails({ call }: { call: Call }) {
+  return (
+    <Section title="Details">
+      <View>
+        {call.number ? <Fact name="Number">{phone(call.number)}</Fact> : null}
+        <Fact name="Started">{when(call.created_at)}</Fact>
+        {call.ended_at ? <Fact name="Ended">{clock(call.ended_at)}</Fact> : null}
+        {call.calling_number ? <Fact name="Caller ID">{phone(call.calling_number)}</Fact> : null}
+        <Fact name="Handling">{modeLine(call).replace(/^Mode: /, '')}</Fact>
+        <Fact name="Recording">{call.recorded ? 'On' : 'Off'}</Fact>
+        {call.secrets_allowed?.length ? <Fact name="May use">{call.secrets_allowed.join(', ')}</Fact> : null}
+      </View>
+    </Section>
   );
 }
 
@@ -61,7 +106,7 @@ export function CallRecording({ call }: { call: Call }) {
   if (rec) return <PlayerTranscript call={call} url={rec.url} seconds={rec.duration_seconds} />;
   const note = !call.recorded ? (
     <T v="muted">
-      <Text style={s.strong}>Not recorded.</Text> Recording was off for this call.
+      <Text className="font-bold text-ink">Not recorded.</Text> Recording was off for this call.
     </T>
   ) : (call.talk_seconds ?? 0) > 0 ? (
     <T v="muted">The recording is still being processed. It shows here in a minute or two.</T>
@@ -103,78 +148,100 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
   }, [current, playing]);
 
   const log = (
-      <ScrollView
-        ref={ref}
-        style={[s.lines, height ? { maxHeight: height } : null]}
-        contentContainerStyle={s.linesInner}
-        role="log"
-        aria-live={call.finished ? undefined : 'polite'}
-        aria-label={call.finished ? 'Transcript' : heading}
-        scrollEventThrottle={100}
-        onLayout={(e) => (view.current.h = e.nativeEvent.layout.height)}
-        onScroll={(e) => {
-          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-          view.current = { y: contentOffset.y, h: layoutMeasurement.height };
-          atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - space.x3;
-          if (Date.now() - autoAt.current > AUTO_SCROLL_MS) handAt.current = Date.now();
-        }}
-        onContentSizeChange={() => !call.finished && atBottom.current && ref.current?.scrollToEnd({ animated: false })}
-      >
-        {lines.length === 0 ? (
-          <Text style={[s.event, s.eventText]}>{call.finished ? 'No transcript for this call.' : 'Nothing said yet. Lines show here as the call goes on.'}</Text>
-        ) : (
-          lines.map((l, i) => (
-            <View key={l.n} onLayout={(e) => (boxes.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
-              <LineView line={l} them={them} start={start} now={i === current} onJump={player && l.at != null ? () => player.seek(l.at!, true) : undefined} />
-            </View>
-          ))
-        )}
-      </ScrollView>
+    <ScrollView
+      ref={ref}
+      className={bare ? undefined : 'border-t border-line'}
+      style={{ maxHeight: height ?? transcriptHeight }}
+      contentContainerClassName={cx('py-3.5 pr-3', DIR === 'b' ? 'gap-0.5' : 'gap-2.5')} // room for the scroll bar
+      role="log"
+      aria-live={call.finished ? undefined : 'polite'}
+      aria-label={call.finished ? 'Transcript' : heading}
+      scrollEventThrottle={100}
+      onLayout={(e) => (view.current.h = e.nativeEvent.layout.height)}
+      onScroll={(e) => {
+        const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+        view.current = { y: contentOffset.y, h: layoutMeasurement.height };
+        atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - space.x3;
+        if (Date.now() - autoAt.current > AUTO_SCROLL_MS) handAt.current = Date.now();
+      }}
+      onContentSizeChange={() => !call.finished && atBottom.current && ref.current?.scrollToEnd({ animated: false })}
+    >
+      {lines.length === 0 ? (
+        <T v="fine" className="px-2 text-center">
+          {call.finished ? 'No transcript for this call.' : 'Nothing said yet. Lines show here as the call goes on.'}
+        </T>
+      ) : (
+        lines.map((l, i) => (
+          <View key={l.n} onLayout={(e) => (boxes.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
+            <LineView line={l} them={them} start={start} now={i === current} onJump={player && l.at != null ? () => player.seek(l.at!, true) : undefined} />
+          </View>
+        ))
+      )}
+    </ScrollView>
   );
   if (bare) return log;
   return (
-    <Card label={heading}>
-      <View style={s.cardHead}>
-        <T v="h2" style={s.h2} level={level}>
+    <Block label={heading}>
+      <View className="flex-row items-baseline justify-between gap-3">
+        <T v="h2" level={level}>
           {heading}
         </T>
         {call.finished ? (
           <T v="fine">{`${lines.length} line${lines.length === 1 ? '' : 's'}`}</T>
         ) : (
-          <View style={s.inline}>
+          <View className="flex-row items-center">
             <LiveDot />
             <T v="fine">Updating</T>
           </View>
         )}
       </View>
-      {top ? <View style={s.top}>{top}</View> : null}
+      {top}
       {log}
-    </Card>
+    </Block>
   );
 }
 
+const WHO_B = { them: 'text-ink', ai: 'text-accent-ink', owner: 'text-attn-ink' } as const;
+const BUBBLE_A = { them: 'self-start bg-them', ai: 'self-end bg-ai', owner: 'self-end bg-live-soft' } as const;
+
+/** One transcript line. A: a bubble, the other side on the left, the AI and the user on the right.
+ *  B: a row as in a script: time, who, what was said. */
 function LineView({ line, them, start, now, onJump }: { line: Line; them: string; start: number; now: boolean; onJump?: () => void }) {
   if (line.who === 'event')
     return (
-      <View style={s.event}>
-        <Text style={s.eventText}>{line.text}</Text>
+      <View className={DIR === 'b' ? 'px-2 py-1 md:pl-39' : 'self-center px-2'}>
+        <Text className={cx('font-body text-small text-ink-muted', DIR !== 'b' && 'text-center')}>{line.text}</Text>
       </View>
     );
   const who = line.who === 'them' ? them : line.who === 'ai' ? 'AI' : 'You';
   const t = Date.parse(line.t);
   // Time from the start of the recording when known, else from the start of the call.
   const at = line.at != null ? duration(line.at) : Number.isNaN(t) ? null : duration((t - start) / 1000);
-  const bubble = [s.line, line.who === 'ai' && s.lineAi, line.who === 'owner' && s.lineOwner];
-  const body = (
-    <>
-      <Text style={s.who}>
-        {who}
-        {at ? <Text style={s.whoTime}>{'  ' + at}</Text> : null}
-      </Text>
-      <Text style={text.base}>{line.text}</Text>
-    </>
-  );
-  if (!onJump) return <View style={[bubble, now && s.lineNow]}>{body}</View>;
+  const body =
+    DIR === 'b' ? (
+      <>
+        <View className="flex-row gap-3 md:contents">
+          <Text className="font-num text-caption text-ink-muted tabular-nums md:w-11 md:pt-0.5">{at ?? ''}</Text>
+          <Text className={cx('font-body text-caption font-semibold md:w-20 md:pt-0.5', WHO_B[line.who])} numberOfLines={1}>
+            {who}
+          </Text>
+        </View>
+        <Text className="font-body text-body text-ink md:flex-1">{line.text}</Text>
+      </>
+    ) : (
+      <>
+        <Text className="font-body text-caption font-bold text-ink-soft">
+          {who}
+          {at ? <Text className="font-normal text-ink-muted tabular-nums">{'  ' + at}</Text> : null}
+        </Text>
+        <Text className="font-body text-small text-ink">{line.text}</Text>
+      </>
+    );
+  const box =
+    DIR === 'b'
+      ? cx('gap-0.5 rounded-control border border-transparent px-2 py-1.5 md:flex-row md:gap-3', now && 'bg-accent-soft')
+      : cx('max-w-5/6 rounded-box border px-3 py-2', BUBBLE_A[line.who], now ? 'border-accent' : 'border-transparent');
+  if (!onJump) return <View className={box}>{body}</View>;
   return (
     <Pressable
       role="button"
@@ -182,10 +249,25 @@ function LineView({ line, them, start, now, onJump }: { line: Line; them: string
       aria-current={now ? 'true' : undefined}
       onPress={onJump}
       {...focusRingProps()}
-      style={(st: PressableStateCallbackType & { hovered?: boolean }) => [bubble, s.lineJump, st.hovered && s.lineHover, now && s.lineNow]}
+      className={cx(box, 'cursor-pointer', !now && 'hover:border-edge')}
     >
       {body}
     </Pressable>
+  );
+}
+
+/** Something on the call that waits for the user: the question as the heading, why it matters, then the controls. */
+function NeedsYou({ label, question, children }: { label: string; question: string; children: ReactNode }) {
+  return (
+    <View className="gap-3 rounded-box border border-attn bg-attn-soft p-4 md:p-5" role="region" aria-label={label}>
+      <View className="flex-row items-start gap-3">
+        <View className="mt-2 size-2.5 flex-none animate-waits rounded-full bg-attn motion-reduce:animate-none" aria-hidden />
+        <Text role="alert" className="flex-1 font-display text-heading font-bold text-ink">
+          {question}
+        </Text>
+      </View>
+      {children}
+    </View>
   );
 }
 
@@ -208,18 +290,16 @@ export function QuestionBox({ callId, q }: { callId: string; q: Question }) {
     setBusy(false);
   };
   return (
-    <View style={s.question} role="region" aria-label="Question from the AI">
-      <Text style={s.qTitle}>The AI needs an answer. The person on the phone is waiting.</Text>
-      <Text style={s.q}>{q.question}</Text>
+    <NeedsYou label="Question from the AI" question={q.question}>
       {sent ? (
         <Note kind="saved">Answer sent. The AI tells them now.</Note>
       ) : (
         <>
-          <TextField label="Your answer" rows={2} value={answer} onChangeText={setAnswer} maxLength={1000} error={error} />
+          <TextField label="Your answer" rows={2} value={answer} onChangeText={setAnswer} maxLength={1000} error={error} help="The person on the phone is waiting. The AI passes your answer on." />
           <Button label={busy ? 'Sending...' : 'Send answer'} busy={busy} onPress={send} />
         </>
       )}
-    </View>
+    </NeedsYou>
   );
 }
 
@@ -248,11 +328,7 @@ export function SecretBox({ callId, q }: { callId: string; q: Question }) {
     setBusy(null);
   };
   return (
-    <View style={s.question} role="region" aria-label="The call needs your OK">
-      <Text role="alert" style={s.qTitle}>
-        The call needs your OK. The person on the phone is waiting.
-      </Text>
-      <Text style={s.q}>{q.question}</Text>
+    <NeedsYou label="The call needs your OK" question={q.question}>
       {sent != null ? (
         <Note kind="saved">{sent ? (typed ? 'Given. It is said on the call now, and not stored.' : 'Allowed. It is given on the call now.') : 'Not given. The AI says it cannot share that.'}</Note>
       ) : (
@@ -267,25 +343,21 @@ export function SecretBox({ callId, q }: { callId: string; q: Question }) {
               autoCorrect={false}
               autoComplete="off"
               maxLength={200}
-              help="Used on this call only. It is not stored, not shown in the transcript, and the AI model does not see it."
+              help="The person on the phone is waiting. Used on this call only: not stored, not in the transcript, and the AI model does not see it."
               error={fieldError}
               onSubmitEditing={() => void send(true)}
             />
           ) : (
-            <Text style={text.fine}>The AI model does not see the value. The server says it or keys it in, and it is masked in the transcript.</Text>
+            <T v="fine">The person on the phone is waiting. The AI model does not see the value: the server says it or keys it in, and it is masked in the transcript.</T>
           )}
-          {error ? (
-            <Text role="alert" style={text.err}>
-              {error}
-            </Text>
-          ) : null}
-          <View style={s.answers}>
+          {error ? <T v="err">{error}</T> : null}
+          <View className="flex-row flex-wrap gap-2">
             <Button label={busy === 'yes' ? 'Sending...' : typed ? 'Give it' : 'Allow'} busy={busy === 'yes'} disabled={busy === 'no'} onPress={() => void send(true)} />
             <Button label={typed ? "Don't give" : "Don't allow"} kind="secondary" busy={busy === 'no'} disabled={busy === 'yes'} onPress={() => void send(false)} />
           </View>
         </>
       )}
-    </View>
+    </NeedsYou>
   );
 }
 
@@ -312,11 +384,7 @@ export function ModeSwitch({ call }: { call: Call }) {
   };
   const mode = chosen.mode ?? call.mode;
   return (
-    <Card label="How this call is handled">
-      <Stack gap={space.ml}>
-      <T v="h3" level={2} style={s.h2}>
-        How this call is handled
-      </T>
+    <Section title="How this call is handled">
       <Segmented
         label="When a person answers"
         value={mode}
@@ -325,24 +393,48 @@ export function ModeSwitch({ call }: { call: Call }) {
         help={mode === 'transfer' ? 'The AI gets through the menu and the hold, then brings you on.' : 'The AI does the whole call. You can still listen or join.'}
       />
       <SwitchRow title="Alert me when a person answers" value={chosen.alert_on_human ?? call.alert_on_human} onChange={(v) => void change({ alert_on_human: v })} />
-      {error ? (
-        <Text role="alert" style={text.err}>
-          {error}
-        </Text>
-      ) : null}
-      </Stack>
-    </Card>
+      {error ? <T v="err">{error}</T> : null}
+    </Section>
   );
 }
 
-/** A finished call: did it reach its goal, what to do next, the facts it brought back, and how it went. */
+/** A finished call: did it reach its goal, what was agreed, what to do next, and the facts it brought back. */
 export function OutcomeCard({ call, level }: { call: Call; level?: 3 }) {
-  const st = statusLabel(call);
   const o = call.outcome;
   const details = Object.entries(o?.details ?? {}).filter(([, v]) => v != null && v !== '');
   const e = call.evals;
+  return (
+    <View className="max-w-read gap-3" role="region" aria-label="Outcome">
+      {/* The status mark is in the header above; the heading here says it in words. */}
+      <T v="h2" level={level}>
+        {o ? RESULT_TEXT[o.result] ?? 'Outcome' : call.status === 'failed' ? 'The call did not go through' : 'Ended without an outcome'}
+      </T>
+      {call.error ? <Note kind="errsum">{call.error}</Note> : null}
+      {o?.summary ? <T>{o.summary}</T> : null}
+      {e?.follow_up ? (
+        <T>
+          <Text className="font-bold">Next: </Text>
+          {e.follow_up}
+        </T>
+      ) : null}
+      {details.length ? (
+        <View>
+          {details.map(([k, v]) => (
+            <Fact key={k} name={label(k)}>
+              {typeof v === 'string' ? v : JSON.stringify(v)}
+            </Fact>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Plain measures of a finished call, each shown only when there is something to say, then its estimated cost
+ *  and the questions it asked the user. */
+export function CallFacts({ call }: { call: Call }) {
+  const e = call.evals;
   const cost = call.cost;
-  // Plain measures of the call, each shown only when there is something to say.
   const went: [string, string][] = [];
   if (e?.seconds_to_person != null) went.push(['A person answered after', duration(e.seconds_to_person)]);
   else if (e && call.status === 'completed' && !e.reached_person) went.push(['A person answered', 'No']);
@@ -351,65 +443,48 @@ export function OutcomeCard({ call, level }: { call: Call; level?: 3 }) {
   if (call.owner_seconds) went.push(['You on the call', duration(call.owner_seconds)]);
   if (e?.ended_by) went.push(['Ended by', ENDED_BY[e.ended_by]]);
   if (call.talk_seconds) went.push(['Length', duration(call.talk_seconds)]);
+  if (!went.length && !cost && !call.answered_questions.length) return null;
   return (
-    <Card label="How it went">
-      <View style={[s.inline, s.result]}>
-        <T v="h2" level={level} style={s.h2}>
-          {o ? RESULT_TEXT[o.result] ?? 'Outcome' : call.status === 'failed' ? 'The call did not go through' : 'Ended without an outcome'}
-        </T>
-        <Pill label={st.text} tone={st.tone} />
-      </View>
-      {call.error ? <Note kind="errsum">{call.error}</Note> : null}
-      {o?.summary ? <Text style={[text.body, s.summary]}>{o.summary}</Text> : null}
-      {e?.follow_up ? (
-        <Text style={[text.body, s.summary]}>
-          <Text style={s.strong}>Next: </Text>
-          {e.follow_up}
-        </Text>
-      ) : null}
-      {details.map(([k, v]) => (
-        <View key={k} style={s.kv}>
-          <Text style={[text.base, s.kvKey]}>{label(k)}</Text>
-          <Text style={[text.base, s.fill]}>{typeof v === 'string' ? v : JSON.stringify(v)}</Text>
-        </View>
-      ))}
-      {went.length || cost ? <Text style={[text.subhead, s.subhead]}>How it went</Text> : null}
-      {went.map(([k, v]) => (
-        <View key={k} style={s.kv}>
-          <Text style={[text.base, s.kvKey]}>{k}</Text>
-          <Text style={[text.base, s.fill, s.num]}>{v}</Text>
-        </View>
-      ))}
-      {cost ? (
-        <>
-          <View style={s.kv}>
-            <Text style={[text.base, s.kvKey]}>Estimated cost</Text>
-            <View style={s.fill}>
-              <Text style={[text.base, s.num]}>{costText(cost)}</Text>
-              <Text style={[text.fine, s.num]}>
-                {`Phone ${money(cost.parts.phone)}, hearing ${money(cost.parts.hearing)}, AI model ${
-                  cost.parts.ai == null ? 'not known' : money(cost.parts.ai)
-                }, voice ${money(cost.parts.voice)}`}
-              </Text>
-            </View>
+    <>
+      {went.length || cost ? (
+        <Section title="How it went">
+          <View>
+            {went.map(([k, v]) => (
+              <Fact key={k} name={k}>
+                {v}
+              </Fact>
+            ))}
+            {cost ? (
+              <Fact name="Estimated cost">
+                <Text className="font-body text-small text-ink tabular-nums">{costText(cost)}</Text>
+                <Text className="font-body text-small text-ink-muted tabular-nums">
+                  {`Phone ${money(cost.parts.phone)}, hearing ${money(cost.parts.hearing)}, AI model ${
+                    cost.parts.ai == null ? 'not known' : money(cost.parts.ai)
+                  }, voice ${money(cost.parts.voice)}`}
+                </Text>
+              </Fact>
+            ) : null}
           </View>
-          <Text style={[text.fine, s.costNote]}>
-            {`An estimate from list prices. ${cost.complete ? '' : 'The price of your own AI service is not known, so it is left out. '}Your own providers bill it. CallEnvoy bills nothing.`}
-          </Text>
-        </>
+          {cost ? (
+            <T v="fine">{`An estimate from list prices. ${cost.complete ? '' : 'The price of your own AI service is not known, so it is left out. '}Your own providers bill it. CallEnvoy bills nothing.`}</T>
+          ) : null}
+        </Section>
       ) : null}
       {call.answered_questions.length ? (
-        <>
-          <Text style={[text.subhead, s.subhead]}>Questions asked</Text>
-          {call.answered_questions.map((q, i) => (
-            <View key={q.id} style={i > 0 && s.answered}>
-              <Text style={[text.m, s.strong]}>{q.question}</Text>
-              <Text style={[text.m, { color: color.soft }]}>{q.answer}</Text>
+        <Section title="Questions asked">
+          {call.answered_questions.map((q) => (
+            <View key={q.id} className="gap-0.5">
+              <T v="base" className="font-bold">
+                {q.question}
+              </T>
+              <T v="base" className="text-ink-soft">
+                {q.answer}
+              </T>
             </View>
           ))}
-        </>
+        </Section>
       ) : null}
-    </Card>
+    </>
   );
 }
 
@@ -418,61 +493,17 @@ const label = (k: string) => (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_
 /** What the call was asked to do and how, collapsed (finished calls). */
 export function CallRequest({ call }: { call: Call }) {
   return (
-    <Card label="Call options">
+    <Section label="Call options">
       <Disclosure title="Call options">
-        <View style={s.request}>
-          <Text style={text.label}>Goal</Text>
-          <Text style={text.soft}>{call.goal}</Text>
-          <Text style={text.fine}>{modeLine(call)}</Text>
-          {call.calling_number ? <Text style={text.fine}>{`Caller ID ${phone(call.calling_number)}`}</Text> : null}
-          <Text style={text.fine}>{call.recorded ? 'Recorded' : 'Not recorded'}</Text>
-          {call.secrets_allowed?.length ? <Text style={text.fine}>{`May use: ${call.secrets_allowed.join(', ')}`}</Text> : null}
+        <View className="mt-1 max-w-read gap-1.5">
+          <T v="label">Goal</T>
+          <T v="soft">{call.goal}</T>
+          <T v="fine">{modeLine(call)}</T>
+          {call.calling_number ? <T v="fine">{`Caller ID ${phone(call.calling_number)}`}</T> : null}
+          <T v="fine">{call.recorded ? 'Recorded' : 'Not recorded'}</T>
+          {call.secrets_allowed?.length ? <T v="fine">{`May use: ${call.secrets_allowed.join(', ')}`}</T> : null}
         </View>
       </Disclosure>
-    </Card>
+    </Section>
   );
 }
-
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  h2: { marginBottom: 0 },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.ml },
-  headNarrow: { flexDirection: 'column' },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.xxs, marginTop: space.xs },
-  metaItem: { color: color.muted, fontSize: font.size.base, fontVariant: ['tabular-nums'] },
-  right: { alignItems: 'flex-end', gap: space.s },
-  rightNarrow: { flexDirection: 'row', alignItems: 'center', gap: space.ml, flexWrap: 'wrap' },
-  timer: { fontFamily: font.display, color: color.fg, fontSize: font.size.h1, fontWeight: font.weight.bold, fontVariant: ['tabular-nums'] },
-  timerNarrow: { fontSize: font.size.h2 },
-  goal: { marginTop: space.xl },
-  mode: { marginTop: space.s },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.ml, marginBottom: space.ml },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  lines: { maxHeight: transcriptHeight, borderTopWidth: border.thin, borderTopColor: color.line },
-  linesInner: { paddingVertical: space.l, paddingRight: space.ml, gap: space.m }, // room for the scroll bar
-  top: { marginBottom: space.ml },
-  line: { maxWidth: lineMaxWidth, alignSelf: 'flex-start', paddingVertical: space.sm, paddingHorizontal: space.ml, borderRadius: radius.l, borderTopLeftRadius: radius.bar, backgroundColor: color.bubble, borderWidth: border.thin, borderColor: 'transparent' },
-  lineAi: { alignSelf: 'flex-end', backgroundColor: color.bubbleAi, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.bar },
-  lineOwner: { alignSelf: 'flex-end', backgroundColor: color.okSoft, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.bar },
-  lineJump: { cursor: 'pointer' },
-  lineHover: { borderColor: color.edge },
-  lineNow: { borderColor: color.brand },
-  request: { gap: space.s, marginTop: space.xs },
-  subhead: { marginTop: space.xl, marginBottom: space.s },
-  event: { alignSelf: 'center', paddingHorizontal: space.sm },
-  eventText: { color: color.muted, fontSize: font.size.s, textAlign: 'center' },
-  who: { color: color.soft, fontSize: font.size.xs, fontWeight: font.weight.bold },
-  whoTime: { color: color.muted, fontWeight: font.weight.normal, fontVariant: ['tabular-nums'] },
-  question: { borderWidth: border.thin, borderColor: color.warn, backgroundColor: color.questionBg, borderRadius: radius.xl, padding: space.xl, gap: space.m },
-  qTitle: { color: color.questionInk, fontSize: font.size.m, fontWeight: font.weight.bold },
-  q: { color: color.fg, fontSize: font.size.xl, fontWeight: font.weight.semi, lineHeight: font.size.xl * lineHeight },
-  result: { gap: space.ml, marginBottom: space.ml, flexWrap: 'wrap' },
-  summary: { marginBottom: space.m },
-  kv: { flexDirection: 'row', gap: space.l, paddingVertical: space.sm, borderTopWidth: border.thin, borderTopColor: color.line },
-  kvKey: { color: color.muted, width: space.x5 * 3.6, flexShrink: 1 },
-  num: { fontVariant: ['tabular-nums'] },
-  costNote: { marginTop: space.sm },
-  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  strong: { color: color.fg, fontWeight: font.weight.bold },
-  answered: { borderTopWidth: border.thin, borderTopColor: color.line, paddingTop: space.m, marginTop: space.m },
-});

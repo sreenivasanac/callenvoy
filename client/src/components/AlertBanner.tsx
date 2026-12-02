@@ -1,9 +1,9 @@
 import { usePathname } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { Text, View } from 'react-native';
 import type { Call } from '../api';
 import { useCalls, useGo, useNow } from '../hooks';
-import { border, color, font, radius, space, useWide } from '../theme';
-import { Button, PULSE } from './ui';
+import { Button } from './ui';
 
 export function secondsLeft(call: Call, now: number) {
   return call.owner.alert_until ? Math.max(0, Math.ceil((Date.parse(call.owner.alert_until) - now) / 1000)) : null;
@@ -15,7 +15,6 @@ export function AlertBanner() {
   const { calls, acknowledge } = useCalls();
   const go = useGo();
   const now = useNow();
-  const wide = useWide();
   const path = usePathname();
   // Not on the page of that call: the call page shows it there.
   const elsewhere = (c: Call) => !c.finished && path !== `/calls/${c.id}`;
@@ -24,20 +23,9 @@ export function AlertBanner() {
   if (asking) {
     const q = asking.open_questions.find((x) => x.kind)!;
     return (
-      <View style={s.banner}>
-        <View style={s.dot} aria-hidden {...PULSE} />
-        <View style={s.textBox}>
-          <Text role="alert" style={s.title}>
-            Your call to {asking.business} needs your OK
-          </Text>
-          <Text style={s.sub}>{`${q.question} The person on the phone is waiting.`}</Text>
-        </View>
-        <View style={[s.actions, !wide && s.actionsNarrow]}>
-          <View style={!wide && s.grow}>
-            <Button label="Answer" kind="go" onPress={() => go(`/calls/${asking.id}`)} full />
-          </View>
-        </View>
-      </View>
+      <Banner title={`Your call to ${asking.business} needs your OK`} sub={`${q.question} The person on the phone is waiting.`}>
+        <Button label="Answer" kind="go" onPress={() => go(`/calls/${asking.id}`)} full />
+      </Banner>
     );
   }
   const call = calls?.find((c) => elsewhere(c) && c.owner.state === 'alerting');
@@ -50,42 +38,28 @@ export function AlertBanner() {
     go(`/calls/${call.id}`);
   };
   return (
-    <View style={s.banner}>
-      <View style={s.dot} aria-hidden {...PULSE} />
-      <View style={s.textBox}>
-        {/* Only the fixed text is announced; the seconds stay out of the live region. */}
-        <Text role="alert" style={s.title}>
-          A person answered at {call.business}
-        </Text>
-        <Text style={s.sub}>{(transfer ? 'They are waiting for you' : 'The AI is talking to them') + (phoneNext ? `. Your phone rings in ${left} s.` : '.')}</Text>
-      </View>
-      <View style={[s.actions, !wide && s.actionsNarrow]}>
-        <View style={!wide && s.grow}>
-          <Button label={transfer ? 'Join now' : 'Listen'} kind="go" onPress={open} full />
-        </View>
-      </View>
-    </View>
+    <Banner
+      title={`A person answered at ${call.business}`}
+      sub={(transfer ? 'They are waiting for you' : 'The AI is talking to them') + (phoneNext ? `. Your phone rings in ${left} s.` : '.')}
+    >
+      <Button label={transfer ? 'Join now' : 'Listen'} kind="go" onPress={open} full />
+    </Banner>
   );
 }
 
-const s = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: space.l,
-    backgroundColor: color.card,
-    borderWidth: border.outline,
-    borderColor: color.brand,
-    borderRadius: radius.xl,
-    paddingVertical: space.l,
-    paddingHorizontal: space.xl,
-  },
-  dot: { width: space.ml, height: space.ml, borderRadius: radius.pill, backgroundColor: color.brand },
-  textBox: { flex: 1, minWidth: 200 },
-  title: { fontFamily: font.display, color: color.fg, fontSize: font.size.xl, fontWeight: font.weight.bold },
-  sub: { color: color.soft, fontSize: font.size.base, fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', gap: space.sm },
-  actionsNarrow: { width: '100%' },
-  grow: { flex: 1 },
-});
+/** The frame of the banner: the pulsing dot, what happened, and the answer button (full width on phones).
+ *  Only the title is announced; the seconds in `sub` stay out of the live region. */
+function Banner({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
+  return (
+    <View className="flex-row flex-wrap items-center gap-3.5 rounded-box border-2 border-attn bg-surface px-4 py-3.5">
+      <View className="size-3 flex-none animate-waits rounded-full bg-attn motion-reduce:animate-none" aria-hidden />
+      <View className="min-w-52 flex-1">
+        <Text role="alert" className="font-display text-heading font-bold text-ink">
+          {title}
+        </Text>
+        <Text className="font-body text-small text-ink-soft tabular-nums">{sub}</Text>
+      </View>
+      <View className="w-full md:w-auto">{children}</View>
+    </View>
+  );
+}

@@ -9,11 +9,5 @@ export function setTitle(title: string): () => void {
   };
 }
 
-/** Adds the theme's colour variables to the page (once). Called before the first render. */
-export function installTheme(css: string) {
-  if (document.getElementById('ce-theme')) return;
-  const style = document.createElement('style');
-  style.id = 'ce-theme';
-  style.textContent = css;
-  document.head.appendChild(style);
-}
+/** Trial of two design directions (index.html sets it before the first paint). Removed once one is chosen. */
+export const DIR: 'a' | 'b' = document.documentElement.dataset.dir === 'b' ? 'b' : 'a';

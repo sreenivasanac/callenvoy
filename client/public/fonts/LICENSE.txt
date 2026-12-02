@@ -1,2 +1,3 @@
 Bricolage Grotesque (c) The Bricolage Grotesque Project Authors and Instrument Sans (c) The Instrument Sans Project Authors.
 Both are under the SIL Open Font License 1.1 (https://openfontlicense.org). Latin subsets, variable weight, from Google Fonts.
+IBM Plex Sans and IBM Plex Mono (c) IBM Corp., SIL Open Font License 1.1. Latin subsets from Fontsource. Used by the trial design direction B.
