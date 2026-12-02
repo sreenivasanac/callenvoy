@@ -1,7 +1,7 @@
 // The console's navigation: a column at the side from 1024 px, a bar at the top below that.
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useGo, useSession } from '../hooks';
 import { useSideNav } from '../theme';
 import { useSignOut } from './Account';
@@ -99,7 +99,8 @@ function SideNav() {
   const { links, isOn } = useLinks();
   const out = useSignOut();
   return (
-    <View className="w-full max-w-nav gap-4 border-r border-line bg-sunken px-3 py-4" role="banner">
+    // Scrolls by itself when the window is shorter than the column, so Sign out stays reachable.
+    <ScrollView className="w-full max-w-nav grow-0 border-r border-line bg-sunken" contentContainerClassName="min-h-full gap-4 px-3 py-4" role="banner">
       <View className="px-2">
         <Brand home={() => go('/')} />
       </View>
@@ -123,7 +124,7 @@ function SideNav() {
         <Button label="Sign out" kind="link" onPress={out.ask} />
       </View>
       {out.sheet}
-    </View>
+    </ScrollView>
   );
 }
 

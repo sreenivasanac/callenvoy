@@ -239,8 +239,17 @@ function NeedsYou({ label, question, children }: { label: string; question: stri
 }
 
 /** Open question from the AI with an answer box. Works while the owner listens. */
+// Typed answers by question id, so an answer is not lost when the page's layout changes under it (a resize or a
+// turned tablet moves the question box, which remounts it). Cleared when the answer is sent. Protected details are
+// not kept here: a typed secret is dropped on a remount rather than held in memory.
+const drafts = new Map<string, string>();
+
 export function QuestionBox({ callId, q }: { callId: string; q: Question }) {
-  const [answer, setAnswer] = useState('');
+  const [answer, setAnswerState] = useState(() => drafts.get(q.id) ?? '');
+  const setAnswer = (v: string) => {
+    drafts.set(q.id, v);
+    setAnswerState(v);
+  };
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -250,6 +259,7 @@ export function QuestionBox({ callId, q }: { callId: string; q: Question }) {
     setError(null);
     try {
       await api.answer(callId, q.id, answer.trim());
+      drafts.delete(q.id);
       setSent(true); // the question leaves the list on the next update
     } catch (e) {
       setError((e as Error).message);

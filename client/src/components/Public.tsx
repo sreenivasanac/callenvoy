@@ -63,7 +63,7 @@ export function PublicPage({ title, children, onSignIn }: { title: string; child
 function linked(p: string) {
   return p.split(/(https:\/\/[^\s]+[^\s.,)])/).map((part, i) =>
     i % 2 ? (
-      <InlineLink key={i} onPress={() => open(part)}>
+      <InlineLink key={i} href={part} onPress={() => open(part)}>
         {part}
       </InlineLink>
     ) : (

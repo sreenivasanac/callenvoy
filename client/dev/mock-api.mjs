@@ -746,7 +746,7 @@ const server = http.createServer(async (req, res) => {
     const n = (k, d) => Number(url.searchParams.get(k)) || d, path = url.searchParams.get('path') ?? '/';
     if (!path.startsWith('/') || path.startsWith('//')) return send(res, 400, { detail: 'path must start with one /' }); // this server's pages only
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    return res.end(`<!doctype html><body style="margin:0"><iframe src="${path.replace(/[<>"&]/g, '')}" style="border:0;display:block;margin:0 auto;width:${n('w', 390)}px;height:${n('h', 844)}px"></iframe>`);
+    return res.end(`<!doctype html><body style="margin:0"><iframe src="${path.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}" style="border:0;display:block;margin:0 auto;width:${n('w', 390)}px;height:${n('h', 844)}px"></iframe>`);
   }
   if (url.pathname === '/__mock/last-link') return send(res, 200, { url: lastLink });
   if (url.pathname === '/__mock/mail') { mailReady = url.searchParams.get('ready') !== '0'; return send(res, 200, { mail_ready: mailReady }); }

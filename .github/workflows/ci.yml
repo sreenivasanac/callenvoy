@@ -34,6 +34,7 @@ jobs:
       - run: pnpm --dir client run build
       - name: The build has its stylesheet
         run: ls client/dist/_expo/static/css/*.css
-      # DESIGN.md: every size and colour is a token, so a one-off value in a class name ("w-[37px]") fails.
+      # DESIGN.md: every size and colour is a token, so a one-off value in a class name ("w-[37px]") fails,
+      # also when the class string sits on its own line inside cx(...).
       - name: No one-off values in class names
-        run: "! grep -rnE 'className=.*-\\[' client/src"
+        run: "! grep -rnE '[a-z0-9]-\\[[^]]+\\]' client/src --include='*.tsx' --include='*.ts'"

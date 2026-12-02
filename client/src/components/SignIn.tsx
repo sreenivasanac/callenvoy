@@ -93,7 +93,8 @@ export function SignInForm({ fieldId }: { fieldId: string }) {
       {/* One sentence with two links in it; it wraps as words on a phone. */}
       <T v="fine">
         By signing in you agree to the{' '}
-        <InlineLink onPress={() => router.push('/terms')}>terms</InlineLink> and the <InlineLink onPress={() => router.push('/privacy')}>privacy page</InlineLink>
+        <InlineLink href="/terms" onPress={() => router.push('/terms')}>terms</InlineLink> and the{' '}
+        <InlineLink href="/privacy" onPress={() => router.push('/privacy')}>privacy page</InlineLink>
         .
       </T>
     </Stack>

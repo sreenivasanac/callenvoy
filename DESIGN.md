@@ -150,6 +150,6 @@ once. Buttons name the action ("Hang up", "Send answer"). No invented numbers or
 - `pnpm --dir client run typecheck`, `pnpm --dir client test`, `pnpm --dir client run build`.
 - Tailwind's own palette, type scale and radii are switched off in `global.css`, so a class such as
   `bg-blue-500` or `rounded-2xl` produces no style. It fails without an error: look at the page.
-- No one-off values: `grep -rnE 'className=.*-\[' client/src` prints nothing.
+- No one-off values: `grep -rnE '[a-z0-9]-\[[^]]+\]' client/src --include='*.tsx' --include='*.ts'` prints nothing (CI runs it).
 - Look at a changed screen at 1440, 768 and 390 px, in light and dark: `client/dev/shot.sh` takes the
   picture from the mock (`node client/dev/mock-api.mjs`).

@@ -178,7 +178,7 @@ export function T({
 type Kind = 'primary' | 'secondary' | 'danger' | 'go' | 'link' | 'outline';
 
 // Hit areas: 44 px, 40 px for the small size (dense desktop rows).
-const BTN = 'items-center justify-center self-start rounded-control transition-opacity duration-150 aria-disabled:opacity-50 aria-busy:opacity-50';
+const BTN = 'items-center justify-center self-start rounded-control transition-opacity duration-150 motion-reduce:transition-none aria-disabled:opacity-50 aria-busy:opacity-50';
 const BTN_KIND: Record<Kind, string> = {
   primary: 'bg-accent hover:opacity-85 active:opacity-85',
   secondary: 'bg-control hover:opacity-85 active:opacity-85',
@@ -246,13 +246,25 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
   );
 }
 
-/** A link inside a sentence. It is text, so it wraps with the words around it; Enter opens it, as a click does
- *  (React Native Web gives a text link a place in the tab order but no key handling). */
-export function InlineLink({ children, onPress }: { children: string; onPress: () => void }) {
+/** A link inside a sentence. It is text, so it wraps with the words around it. It renders as an anchor with `href`,
+ *  so the browser's own link actions work (open in a new tab, copy the address); a plain click or Enter runs
+ *  `onPress` instead, which keeps in-app navigation in the app. */
+type ClickEvent = { preventDefault: () => void; nativeEvent?: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean; button?: number } };
+export function InlineLink({ children, href, onPress }: { children: string; href: string; onPress: () => void }) {
+  // React Native's types describe a touch event; on the web it is a mouse event, read as such here.
+  const plain = (event: unknown) => {
+    const e = event as ClickEvent;
+    const n = e.nativeEvent ?? {};
+    if (n.metaKey || n.ctrlKey || n.shiftKey || n.altKey || (n.button ?? 0) !== 0) return; // the browser handles it
+    e.preventDefault();
+    onPress();
+  };
   return (
     <Text
       role="link"
-      onPress={onPress}
+      onPress={plain}
+      // React Native Web renders a Text with href as an anchor; React Native's types do not list the prop.
+      {...({ href } as object)}
       {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === 'Enter' && (e.preventDefault(), onPress()) } as object)}
       className="font-semibold text-link underline"
     >
@@ -631,7 +643,7 @@ export function SwitchRow({
         {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === ' ' && !disabled && (e.preventDefault(), onChange(!value)) } as object)}
         className="min-h-11 flex-none justify-center aria-disabled:opacity-50"
       >
-        <View className={cx('h-6 w-10 justify-center rounded-full px-0.5 transition-colors duration-150', value ? 'bg-accent' : 'bg-edge')}>
+        <View className={cx('h-6 w-10 justify-center rounded-full px-0.5 transition-colors duration-150 motion-reduce:transition-none', value ? 'bg-accent' : 'bg-edge')}>
           <View className={cx('size-5 rounded-full bg-thumb transition-transform duration-150 motion-reduce:transition-none', value && 'translate-x-4')} />
         </View>
       </Pressable>
