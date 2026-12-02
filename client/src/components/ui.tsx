@@ -247,8 +247,8 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
 }
 
 /** A link inside a sentence. It is text, so it wraps with the words around it. It renders as an anchor with `href`,
- *  so the browser's own link actions work (open in a new tab, copy the address); a plain click or Enter runs
- *  `onPress` instead, which keeps in-app navigation in the app. */
+ *  so the browser's own link actions work (open in a new tab, copy the address, Ctrl or Cmd with Enter); a plain
+ *  click or Enter runs `onPress` instead, which keeps in-app navigation in the app. */
 type ClickEvent = { preventDefault: () => void; nativeEvent?: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean; button?: number } };
 export function InlineLink({ children, href, onPress }: { children: string; href: string; onPress: () => void }) {
   // React Native's types describe a touch event; on the web it is a mouse event, read as such here.
@@ -263,9 +263,9 @@ export function InlineLink({ children, href, onPress }: { children: string; href
     <Text
       role="link"
       onPress={plain}
-      // React Native Web renders a Text with href as an anchor; React Native's types do not list the prop.
+      // React Native Web renders a Text with href as an anchor; React Native's types do not list the prop. As an
+      // anchor it takes keyboard focus and turns Enter into a click itself, modified Enter included.
       {...({ href } as object)}
-      {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === 'Enter' && (e.preventDefault(), onPress()) } as object)}
       className="font-semibold text-link underline"
     >
       {children}
