@@ -15,7 +15,7 @@ jobs:
       - run: uv run pytest -q
 
   console:
-    name: Console type check and tests
+    name: Console type check, tests and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,3 +30,10 @@ jobs:
       - run: pnpm --dir client install --frozen-lockfile
       - run: pnpm --dir client run typecheck
       - run: pnpm --dir client test
+      # The styling pipeline (NativeWind, Tailwind, lightningcss) runs only in the build, not in the type check.
+      - run: pnpm --dir client run build
+      - name: The build has its stylesheet
+        run: ls client/dist/_expo/static/css/*.css
+      # DESIGN.md: every size and colour is a token, so a one-off value in a class name ("w-[37px]") fails.
+      - name: No one-off values in class names
+        run: "! grep -rnE 'className=.*-\\[' client/src"
