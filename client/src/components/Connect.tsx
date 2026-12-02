@@ -6,6 +6,7 @@ import { useSession } from '../hooks';
 import { saveLocal } from '../platform/storage';
 import { Loading } from './Loading';
 import { SignInForm } from './SignIn';
+import { Brand } from './TopBar';
 import { Button, Gate, Note, T } from './ui';
 
 /** Where the emailed sign-in link goes after it signed in (SignInLink reads it once). */
@@ -61,7 +62,7 @@ export function Connect({ request }: { request: string | undefined }) {
   if (gone)
     return (
       <Gate>
-        <T v="brand">CallEnvoy</T>
+        <Brand />
         <T v="h1">This request has expired</T>
         <T v="muted">A sign-in request from an agent works for a few minutes. Start the sign-in again from your agent.</T>
       </Gate>
@@ -69,7 +70,7 @@ export function Connect({ request }: { request: string | undefined }) {
   if (!signedIn)
     return (
       <Gate>
-        <T v="brand">CallEnvoy</T>
+        <Brand />
         <T v="h1">Sign in to connect your agent</T>
         <T v="muted">An AI agent wants to use your CallEnvoy account. Sign in first. The link in the email brings you back to this page, in this browser.</T>
         <SignInForm fieldId="connect-email" />
@@ -83,7 +84,7 @@ export function Connect({ request }: { request: string | undefined }) {
     );
   return (
     <Gate>
-      <T v="brand">CallEnvoy</T>
+      <Brand />
       <T v="h1">{`${info.client_name} wants to place calls with your CallEnvoy account`}</T>
       <T v="muted">{`You are signed in as ${me.email}. After you answer, you go back to ${info.redirect_host}.`}</T>
       <List title="It will be able to" items={CAN} />

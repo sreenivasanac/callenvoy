@@ -1,8 +1,8 @@
 // Parts of the call screen: header, transcript (with the recording player when finished), question box, outcome, call options.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { api, ApiError, type Call, type Line, type Mode, type Question } from '../api';
-import { callSeconds, clock, costText, duration, ENDED_BY, lineAt, mergeLines, modeLine, money, phone, RESULT_TEXT, statusLabel, stepIndex, when } from '../format';
+import { callSeconds, clock, costText, duration, ENDED_BY, lineAt, mergeLines, modeLine, money, phone, RESULT_TEXT, sentence, statusLabel, stepIndex, when } from '../format';
 import { useNow } from '../hooks';
 import { focusRingProps } from '../platform/focus';
 import { transcriptHeight } from '../theme';
@@ -70,7 +70,7 @@ export function CallDetails({ call }: { call: Call }) {
         <Fact name="Started">{when(call.created_at)}</Fact>
         {call.ended_at ? <Fact name="Ended">{clock(call.ended_at)}</Fact> : null}
         {call.calling_number ? <Fact name="Caller ID">{phone(call.calling_number)}</Fact> : null}
-        <Fact name="Handling">{modeLine(call).replace(/^Mode: /, '')}</Fact>
+        <Fact name="Handling">{sentence(modeLine(call).replace(/^Mode: /, ''))}</Fact>
         <Fact name="Recording">{call.recorded ? 'On' : 'Off'}</Fact>
         {call.secrets_allowed?.length ? <Fact name="May use">{call.secrets_allowed.join(', ')}</Fact> : null}
       </View>
@@ -115,6 +115,7 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
   const heading = title ?? (call.finished ? 'Transcript' : 'Live transcript');
   const current = player ? lineAt(lines, player.time) : -1;
   const playing = !!player?.playing;
+  const screen = useWindowDimensions().height;
 
   useEffect(() => {
     if (!playing || current < 0 || Date.now() - handAt.current < HAND_SCROLL_PAUSE_MS) return;
@@ -128,8 +129,9 @@ export function TranscriptLog({ call, title, player, top, level, bare, height }:
   const log = (
     <ScrollView
       ref={ref}
-      className={bare ? undefined : 'border-t border-line'}
-      style={{ maxHeight: height ?? transcriptHeight }}
+      // A hairline above and below: the transcript scrolls inside its own area, and the edges show where it is cut.
+      className="border-y border-line"
+      style={{ maxHeight: height ?? Math.max(transcriptHeight, Math.round(screen * 0.7)) }} // on the call page: most of the screen
       contentContainerClassName="gap-0.5 py-3.5 pr-3" // room for the scroll bar
       role="log"
       aria-live={call.finished ? undefined : 'polite'}

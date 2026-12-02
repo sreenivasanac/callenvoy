@@ -16,7 +16,8 @@ function Mark() {
   );
 }
 
-function Brand({ home }: { home?: () => void }) {
+/** The mark and the name, as a link to the start page. */
+export function Brand({ home }: { home?: () => void }) {
   return (
     <Pressable role="link" aria-label="CallEnvoy, start page" onPress={home ?? (() => router.push('/'))} className="min-h-10 min-w-0 shrink flex-row items-center gap-2">
       <Mark />
@@ -31,12 +32,15 @@ function Brand({ home }: { home?: () => void }) {
  *  `below`: a second row (phone widths). */
 export function AppBar({ children, below, home }: { children: ReactNode; below?: ReactNode; home?: () => void }) {
   return (
-    <View className="gap-2 border-b border-line bg-bar px-4 py-2 md:px-6" role="banner">
-      <View className="flex-row items-center gap-2.5 md:gap-3.5">
-        <Brand home={home} />
-        {children}
+    // The same column as a page (Screen), so the name lines up with the content under it.
+    <View className="border-b border-line bg-bar" role="banner">
+      <View className="w-full max-w-content gap-2 self-center px-4 py-2 md:px-6 lg:px-8">
+        <View className="flex-row items-center gap-2.5 md:gap-3.5">
+          <Brand home={home} />
+          {children}
+        </View>
+        {below}
       </View>
-      {below}
     </View>
   );
 }
@@ -81,7 +85,7 @@ export function TopBar() {
       <View className="flex-1 md:hidden" />
       {nav(false)}
       <View>
-        <Button label="New call" size="small" onPress={() => go('/new')} />
+        <Button label="New call" kind="secondary" size="small" onPress={() => go('/new')} />
       </View>
       <AccountMenu />
     </AppBar>
@@ -99,13 +103,13 @@ function SideNav() {
       <View className="px-2">
         <Brand home={() => go('/')} />
       </View>
-      <Button label="New call" full onPress={() => go('/new')} />
+      <Button label="New call" kind="outline" full onPress={() => go('/new')} />
       <View className="gap-0.5" role="navigation" aria-label="Console">
         {links.map(([href, label]) => {
           const on = isOn(href);
           return (
-            <Pressable key={href} role="link" aria-current={on ? 'page' : undefined} onPress={() => go(href)} className={cx('min-h-10 justify-center rounded-control border px-2.5', on ? 'border-line bg-surface' : 'border-transparent hover:bg-control')}>
-              <Text className={cx('font-body text-small', on ? 'font-semibold text-ink' : 'text-ink-soft')}>{label}</Text>
+            <Pressable key={href} role="link" aria-current={on ? 'page' : undefined} onPress={() => go(href)} className={cx('min-h-10 justify-center rounded-control px-2.5', on ? 'bg-accent-soft' : 'hover:bg-control')}>
+              <Text className={cx('font-body text-small', on ? 'font-semibold text-accent-ink' : 'text-ink-soft')}>{label}</Text>
             </Pressable>
           );
         })}

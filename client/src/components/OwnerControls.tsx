@@ -6,15 +6,13 @@ import { api, type Call, type OwnerState } from '../api';
 import { phone } from '../format';
 import { LeaveGuardContext, useCalls, useLatest, useNow, useSettings } from '../hooks';
 import { guardLeave, micPermission, openAudio, watchMicPermission, type AudioLink } from '../platform/audio';
-import { useWide } from '../theme';
 import { secondsLeft } from './AlertBanner';
-import { AudioMeter, Button, MicBlocked, Note, Sheet, T } from './ui';
+import { AudioMeter, Button, cx, MicBlocked, Note, Sheet, T } from './ui';
 
 type Link = 'off' | 'connecting' | 'open' | 'failed';
 const RECONNECT_TRIES = 3; // the server waits 5 s (OWNER_DROP_GRACE_SECONDS) before it hands back
 
 export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNumber: string | null }) {
-  const wide = useWide();
   const now = useNow();
   const { acknowledged, acknowledge } = useCalls();
   const { settings } = useSettings();
@@ -244,7 +242,8 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
       </T>
     </View>
   ) : null;
-  const stack = (children: ReactNode) => <View className="gap-2 md:flex-row md:flex-wrap">{children}</View>;
+  // The panel is a narrow column at every width, so its buttons are stacked and as wide as it.
+  const stack = (children: ReactNode) => <View className="gap-2">{children}</View>;
 
   let body: ReactNode;
   if (state === 'on_call') {
@@ -261,13 +260,13 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
               label={muted ? 'Unmute' : 'Mute'}
               kind="secondary"
               pressed={muted}
-              full={!wide}
+              full
               onPress={() => {
                 audio.current?.setMuted(!muted);
                 setMuted(!muted);
               }}
             />
-            <Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full={!wide} onPress={handBack} />
+            <Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full onPress={handBack} />
           </>,
         )}
         <Note kind="hint">Use headphones, so the other person does not hear an echo of themselves.</Note>
@@ -290,9 +289,9 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
         )}
         {stack(
           <>
-            <Button label={busy === 'join' ? 'Taking over...' : 'Take over'} busy={busy === 'join'} disabled={micDenied} full={!wide} onPress={join} />
-            {micDenied && <Button label="Join by phone instead" kind="secondary" full={!wide} disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />}
-            <Button label="Stop listening" kind="secondary" full={!wide} onPress={stopListening} />
+            <Button label={busy === 'join' ? 'Taking over...' : 'Take over'} busy={busy === 'join'} disabled={micDenied} full onPress={join} />
+            {micDenied && <Button label="Join by phone instead" kind="secondary" full disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />}
+            <Button label="Stop listening" kind="secondary" full onPress={stopListening} />
           </>,
         )}
         {!micDenied && <T v="fine">Headphones recommended before you take over.</T>}
@@ -305,7 +304,7 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
           {server.state === 'on_call' ? 'You are on the call by phone' : 'You are listening by phone'}
         </T>
         <T v="muted">{server.state === 'on_call' ? 'Press * on the phone, or hang up, to give the call back to the AI.' : 'Press 1 on the phone to take over.'}</T>
-        {server.state === 'on_call' && stack(<Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full={!wide} onPress={handBack} />)}
+        {server.state === 'on_call' && stack(<Button label={busy === 'hand_back' ? 'Handing back...' : 'Hand back to AI'} busy={busy === 'hand_back'} full onPress={handBack} />)}
       </>
     );
   } else if (state === 'ringing') {
@@ -328,11 +327,11 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
         <Button label={connecting && busy === 'join' ? 'Connecting audio...' : 'Join now'} kind="go" size="big" busy={busy === 'join'} onPress={join} />
         {stack(
           <>
-            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen first'} kind="secondary" full={!wide} busy={busy === 'listen'} onPress={listen} />
-            <Button label="Ring my phone instead" kind="secondary" full={!wide} disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />
+            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen first'} kind="secondary" full busy={busy === 'listen'} onPress={listen} />
+            <Button label="Ring my phone instead" kind="secondary" full disabled={noPhone} busy={busy === 'phone'} onPress={ringPhone} />
           </>,
         )}
-        {ringingHere && <Button label="Stop ringing" kind="secondary" size="small" onPress={() => acknowledge(call.id)} />}
+        {ringingHere && <Button label="Stop ringing" kind="outline" full onPress={() => acknowledge(call.id)} />}
         <T v="fine">{noPhone ? 'Add a callback number in Settings to be rung by phone.' : `Headphones recommended. Your phone is ${phone(callbackNumber!)}.`}</T>
       </>
     );
@@ -345,8 +344,8 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
         <T v="muted">The AI is handling the call. Nobody on the call hears you while you listen.</T>
         {stack(
           <>
-            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen'} full={!wide} busy={busy === 'listen'} onPress={listen} />
-            <Button label={connecting && busy === 'join' ? 'Connecting audio...' : 'Join now'} kind="secondary" full={!wide} busy={busy === 'join'} onPress={join} />
+            <Button label={connecting && busy === 'listen' ? 'Connecting audio...' : 'Listen'} full busy={busy === 'listen'} onPress={listen} />
+            <Button label={connecting && busy === 'join' ? 'Connecting audio...' : 'Join now'} kind="secondary" full busy={busy === 'join'} onPress={join} />
           </>,
         )}
       </>
@@ -354,7 +353,7 @@ export function OwnerControls({ call, callbackNumber }: { call: Call; callbackNu
   }
 
   return (
-    <View role="region" aria-label="You" className="gap-3">
+    <View role="region" aria-label="You" className={cx('gap-3', state === 'alerting' && 'rounded-box border border-attn bg-attn-soft p-4')}>
       {body}
       {link === 'failed' && (
         <Note kind="errsum">

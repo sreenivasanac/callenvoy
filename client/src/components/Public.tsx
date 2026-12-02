@@ -1,7 +1,7 @@
 // The frame of the public pages (product page, examples, privacy, terms): the bar, the page column, the footer.
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import { useSession } from '../hooks';
 import { setTitle } from '../platform/head';
 import { useWide } from '../theme';
@@ -59,6 +59,19 @@ export function PublicPage({ title, children, onSignIn }: { title: string; child
   );
 }
 
+/** A paragraph with its web addresses as links (the text pages are plain strings). */
+function linked(p: string) {
+  return p.split(/(https:\/\/[^\s]+[^\s.,)])/).map((part, i) =>
+    i % 2 ? (
+      <Text key={i} role="link" onPress={() => open(part)} className="font-semibold text-link underline">
+        {part}
+      </Text>
+    ) : (
+      part
+    ),
+  );
+}
+
 /** A page of plain text (privacy, terms): a title, a date line, then sections. */
 export function TextPage({ title, updated, intro, sections }: { title: string; updated: string; intro: string; sections: [string, string[]][] }) {
   return (
@@ -74,7 +87,7 @@ export function TextPage({ title, updated, intro, sections }: { title: string; u
             <T v="h2">{head}</T>
             {paragraphs.map((p) => (
               <T key={p} v="body">
-                {p}
+                {linked(p)}
               </T>
             ))}
           </View>

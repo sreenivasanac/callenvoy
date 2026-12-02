@@ -176,8 +176,8 @@ function ProviderRow({ info, state, onChange }: { info: Info; state: Providers; 
   };
   return (
     <View className="gap-3 border-t border-line py-4" role="group" aria-label={info.title}>
-      <View className="flex-row flex-wrap items-start gap-3">
-        <View className="min-w-0 flex-1 gap-0.5">
+      <View className="gap-3 md:flex-row md:items-start">
+        <View className="min-w-0 gap-0.5 md:flex-1">
           <View className="flex-row flex-wrap items-center gap-x-3 gap-y-0.5">
             <T className="font-semibold">{info.title}</T>
             {saved.saved ? <Pill label="Saved" tone="done" /> : <Pill label={info.needed ? 'Needed for real calls' : 'Optional'} tone={info.needed ? 'hold' : 'neutral'} />}

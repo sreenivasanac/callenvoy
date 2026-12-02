@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { api, ApiError, type Secret, type Secrets } from '../api';
 import { day } from '../format';
 import { Loading } from './Loading';
-import { Button, Cell, Note, Row, Section, T, TextField } from './ui';
+import { Button, Cell, Disclosure, Note, Row, Section, T, TextField } from './ui';
 
 const HOW = [
   'A value is saved encrypted and never shown again, not to you, not to an agent, not to the admin.',
@@ -33,16 +33,18 @@ export function ProtectedDetails({ id }: { id?: string }) {
     <View nativeID={id}>
       <Section title="Protected details">
         <T v="muted">Secrets a call may have to give, such as a Social Security number or an account PIN.</T>
-        <View className="gap-1.5">
-          {HOW.map((line) => (
-            <T key={line} v="base" className="text-ink-soft">
-              {line}
+        <Disclosure title="How a detail is kept and used">
+          <View className="mt-1 max-w-read gap-1.5">
+            {HOW.map((line) => (
+              <T key={line} v="base" className="text-ink-soft">
+                {line}
+              </T>
+            ))}
+            <T v="base" className="text-ink-soft">
+              To be spoken, a value is sent as text to the voice provider of the call (Fish Audio or OpenAI). Digits that are keyed in go to Twilio. Nobody else gets it.
             </T>
-          ))}
-        </View>
-        <T v="fine">
-          To be spoken, a value is sent as text to the voice provider of the call (Fish Audio or OpenAI). Digits that are keyed in go to Twilio. Nobody else gets it.
-        </T>
+          </View>
+        </Disclosure>
         {!state ? (
           <Loading error={error} retry={load} label="Loading the protected details" />
         ) : (

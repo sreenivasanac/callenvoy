@@ -119,20 +119,20 @@ export function LiveCallRow({ call }: { call: Call }) {
       onPress={() => go(`/calls/${call.id}`)}
       className={cx('flex-row flex-wrap items-center gap-x-4 gap-y-2 rounded-box border px-4 py-3', needsYou ? 'border-attn bg-attn-soft' : 'border-line hover:bg-sunken active:bg-sunken')}
     >
-      <View className="min-w-0 flex-1 basis-1/2 md:flex-2 md:basis-0">
+      <View className="min-w-0 flex-1 basis-1/2 lg:flex-2 lg:basis-0">
         <Text className="font-body text-heading font-semibold text-ink" numberOfLines={1}>
           {call.business}
         </Text>
         <Text className={CELL}>{phone(call.number)}</Text>
       </View>
-      <Text className="font-mono text-heading font-semibold text-ink tabular-nums md:order-last md:w-16 md:text-right" aria-label="Call length">
+      <Text className="font-mono text-heading font-semibold text-ink tabular-nums lg:order-last lg:w-20 lg:text-right" aria-label="Call length">
         {duration(callSeconds(call, now))}
       </Text>
-      <View className="w-full md:w-auto md:flex-2">
+      <View className="w-full lg:w-auto lg:flex-2">
         <StatusBadge call={call} />
       </View>
       {/* Kept for a forwarded incoming call too (empty), so the columns of the rows line up. */}
-      <View className={cx('w-full md:w-auto md:flex-2 lg:flex-3', call.direction !== 'outbound' && 'hidden md:flex')}>{call.direction === 'outbound' ? <CallLine at={stepIndex(call)} tone={st.tone} short /> : null}</View>
+      <View className={cx('w-full lg:w-auto lg:flex-3', call.direction !== 'outbound' && 'hidden lg:flex')}>{call.direction === 'outbound' ? <CallLine at={stepIndex(call)} tone={st.tone} short /> : null}</View>
     </Pressable>
   );
 }

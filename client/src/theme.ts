@@ -2,10 +2,10 @@
 // used as Tailwind classes (bg-page, text-ink, rounded-control); DESIGN.md at the repo root says when to use which.
 import { useWindowDimensions } from 'react-native';
 
-/** Tokens as CSS variables, for the few props that take a colour value and not a class (a switch's track, a
- *  field's placeholder).
+/** Tokens as CSS variables, for the few props that take a colour value and not a class (a field's
+ *  placeholder).
  *  ponytail: CSS variables are web-only; a native app needs the values from a palette context instead. */
-export const cssColor = { edge: 'var(--edge)', accent: 'var(--accent)', thumb: 'var(--thumb)', inkMuted: 'var(--ink-muted)' } as const;
+export const cssColor = { inkMuted: 'var(--ink-muted)' } as const;
 
 export const meter = { height: 22, bars: [6, 12, 18, 10, 20, 14, 8, 16, 22, 12] } as const; // the audio level meter
 export const callColumns = [2.4, 1.2, 0.5, 0.7, 0.9] as const; // call list columns on wide screens: business, status, length, cost, started

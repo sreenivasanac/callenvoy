@@ -10,7 +10,7 @@ import { ExampleCard, useExamples } from './Examples';
 import { Loading } from './Loading';
 import { PublicPage, REPO_URL } from './Public';
 import { SignInForm } from './SignIn';
-import { Button, Card, Pill, T, TextLink } from './ui';
+import { Button, Card, cx, Pill, T, TextLink } from './ui';
 
 const ID = { sample: 'example-call', start: 'get-started', email: 'signin-email' };
 
@@ -84,7 +84,7 @@ export function Landing() {
       <Section title="How it works">
         <View role="list">
           {STEPS.map(([title, body], i) => (
-            <View key={title} role="listitem" className="flex-row gap-4 border-t border-line py-4">
+            <View key={title} role="listitem" className={cx('flex-row gap-4 py-4', i > 0 && 'border-t border-line')}>
               <Text className="w-6 font-mono text-body text-ink-muted" aria-hidden>
                 {i + 1}
               </Text>
@@ -100,10 +100,7 @@ export function Landing() {
           <View className="gap-6 md:flex-row">
             <View className="gap-2 md:flex-1">
               <T v="label">From your AI agent</T>
-              <T v="soft">Add CallEnvoy to Claude, ChatGPT, Codex, or Cursor through MCP. Then ask in your own words:</T>
-              <View className="rounded-control bg-sunken px-3.5 py-3">
-                <T v="base">“Call my internet provider and get the wrong $30 charge taken off my October bill. Ask for a reference number.”</T>
-              </View>
+              <T v="soft">Add CallEnvoy to Claude, ChatGPT, Codex, or Cursor through MCP. Then ask in your own words, as in the call above.</T>
             </View>
             <View className="gap-2 md:flex-1">
               <T v="label">From this website</T>
@@ -146,7 +143,7 @@ export function Landing() {
       </Section>
 
       <Section title="Questions">
-        <View className="max-w-read">
+        <View>
           {FAQ.map(([q, a]) => (q === 'What does it cost?' && demo ? [q, a.replace('CallEnvoy is free.', 'CallEnvoy is free. The demo line call costs you nothing.')] : [q, a])).map(([q, a]) => (
             <Faq key={q} q={q} a={a} />
           ))}

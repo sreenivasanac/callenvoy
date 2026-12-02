@@ -18,7 +18,9 @@ facts, mono timestamps), Dialpad and Lyssna (a transcript set as a script), Base
 
 - One accent (green). Amber and red are states, not decoration.
 - Two typefaces, two weights (400 and 600).
-- One primary action per screen. Everything else is a secondary or a link.
+- One primary action per screen. Everything else is a secondary or a link. A filled green button is either
+  that primary or the answer to something that waits for the user (Answer, Join now, Allow, Send answer).
+  "New call" in the navigation is quiet for that reason.
 - No box around content that is only read.
 - Every colour, size and radius is a token. No hex value, no `[...]` value in a class name.
 
@@ -96,17 +98,18 @@ Use `<T v="...">` from `ui.tsx` for text. Running text stays under about 75 char
 | `Card` | A boxed panel, only for something a person acts on as one unit (a live call in a list) |
 | `Fact` | A name and its value, in lists of facts |
 | `T` | Text in a type role |
-| `Button` | `primary` once per screen; `secondary`; `go` to answer or join a call; `danger` to hang up or delete; `outline`; `link` |
+| `Button` | `primary` once per screen; `secondary`; `go` to answer or join a call; `danger` on the button that hangs up or deletes (in a list, the row's button that opens the confirming sheet is `outline`); `outline`; `link` |
 | `Pill` | A status mark: a dot and a word, in the tone of the state |
 | `Note` | A message in place: `hint`, `warn`, `saved`, `errsum`, `blocked` |
-| `Field`, `TextField`, `Segmented`, `Choices`, `Chips`, `SwitchRow` | Form controls. Every control has a visible label. |
+| `Field`, `TextField`, `Segmented`, `Choices`, `Chips`, `SwitchRow` | Form controls. Every control has a visible label. The selected choice looks the same in all of them and in the navigation: `accent-soft` with `accent-ink` text. |
 | `Sheet` | A dialog for a confirmation or a permission explainer |
-| `Disclosure`, `CopyBlock`, `TableHead`, `StatusLine`, `AudioMeter`, `StepNumber`, `Steps` | As named |
+| `Disclosure`, `CopyBlock`, `TableHead`, `StatusLine`, `AudioMeter`, `StepNumber`, `Steps` | As named. A `CopyBlock` never wraps its code: it scrolls sideways. |
 
 Something that waits for the user is shown one way everywhere: an amber frame on `attn-soft`, a pulsing
 dot, the question as the heading, then the controls (`NeedsYou` in `CallDetail.tsx`, `AlertBanner`).
 
-The transcript is set as a script: time in mono, who, what was said. Events (a key pressed, on hold) are
+The transcript is set as a script: time in mono, who, what was said. It scrolls inside its own area, with a
+hairline above and below. Events (a key pressed, on hold) are
 muted lines in the same column as the words.
 
 ## States

@@ -3,14 +3,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { api, type AdminUser } from '../api';
 import { ago, day } from '../format';
-import { peopleColumns, useWide } from '../theme';
+import { useWindowDimensions } from 'react-native';
+import { peopleColumns } from '../theme';
+
+const TABLE_AT = 1280; // px of window from which the list is a table: its seven columns need about 1000 px of page
+const useTable = () => useWindowDimensions().width >= TABLE_AT;
 import { Loading } from './Loading';
 import { Button, cx, Note, PageHead, Pill, Sheet, SwitchRow, T, TableHead } from './ui';
 
 const HEADERS = ['Person', 'Joined', 'Last active', 'Calls', 'Minutes', 'State and keys', ''];
 
 export function People() {
-  const wide = useWide();
+  const wide = useTable();
   const [data, setData] = useState<{ signups_open: boolean; users: AdminUser[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -51,7 +55,7 @@ export function People() {
         <Loading error={error} retry={() => void load()} label="Loading people" />
       ) : (
         <>
-          <View className="max-w-read gap-3">
+          <View className="gap-3">
             <T className="tabular-nums">{`${data.users.length} account${data.users.length === 1 ? '' : 's'}. ${today} call minutes today, all accounts together.`}</T>
             <SwitchRow
               title="New sign-ups"
@@ -92,7 +96,7 @@ export function People() {
 }
 
 function PersonRow({ u, first, busy, onToggle, onRemove }: { u: AdminUser; first: boolean; busy: boolean; onToggle: () => void; onRemove: () => void }) {
-  const wide = useWide();
+  const wide = useTable();
   // Whose keys place this person's calls: the server's (the admin), their own, or none yet (demo line only).
   const keys = u.is_admin ? 'Server keys' : u.own_keys ? 'Own keys' : 'Demo only';
   const state = (

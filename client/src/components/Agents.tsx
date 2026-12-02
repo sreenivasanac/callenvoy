@@ -104,7 +104,7 @@ export function KeysCard({ keys, error, reload, setKeys, onCreated, fresh, check
   const full = (keys?.length ?? 0) >= MAX_KEYS;
 
   return (
-    <Section title="Agent keys" label="API keys" right={!adding && keys ? <Button label="New key" disabled={full} onPress={() => setAdding(true)} /> : null}>
+    <Section title="Agent keys" label="API keys" right={!adding && keys ? <Button label="New key" size="small" disabled={full} onPress={() => setAdding(true)} /> : null}>
       <T v="muted" className="max-w-read">
         For agents that cannot sign in through the browser. Each agent gets its own key. A key works for agents only; it does not open this console.
       </T>
@@ -265,7 +265,7 @@ export function SetupCard({ url, fresh }: { url: string; fresh: FreshKey | null 
         <T v="soft" className="max-w-read">
           Paste this into the agent. It adds the server, checks the connection and asks for your first call.
         </T>
-        <CopyBlock code={installPrompt(url, key)} name="install prompt" />
+        <CopyBlock code={installPrompt(url, key)} name="install prompt" wrap />
       </View>
     </Section>
   );
@@ -285,7 +285,7 @@ export function SignInCard({ url }: { url: string }) {
   const c = signInSetup(url)[client];
   const name = SIGNIN_CLIENTS.find(([v]) => v === client)![1];
   return (
-    <Section title="Sign in from your agent" right={<Pill label="No key to copy" tone="done" />}>
+    <Section title="Sign in from your agent" right={<T v="fine">No key to copy</T>}>
       <T v="muted" className="max-w-read">
         Give your agent the address. It opens your browser, and you allow it here. Then ask it to make a call.
       </T>

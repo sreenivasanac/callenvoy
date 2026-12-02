@@ -1,11 +1,12 @@
 // Console sign-in by a one-time email link (plan round 2, B1; round 3 B1). The session is an HttpOnly cookie.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useNow, useSession } from '../hooks';
 import { loadLocal, saveLocal } from '../platform/storage';
 import { AFTER_SIGNIN } from './Connect';
+import { Brand } from './TopBar';
 import { Button, CopyBlock, Gate, Note, Stack, T, TextField, TextLink } from './ui';
 
 const RESEND_SECONDS = 30;
@@ -90,12 +91,17 @@ export function SignInForm({ fieldId }: { fieldId: string }) {
       <Button label={busy ? 'Sending...' : wait ? `Send sign-in link (${wait} s)` : 'Send sign-in link'} busy={busy} disabled={wait > 0} onPress={send} full />
       {me?.signups_open ? <T v="fine">New here? The same link makes your account.</T> : null}
       {/* One sentence with two links in it; it wraps as words on a phone. */}
-      <View className="flex-row flex-wrap items-center gap-x-1">
-        <T v="fine">By signing in you agree to the</T>
-        <TextLink label="terms" onPress={() => router.push('/terms')} />
-        <T v="fine">and the</T>
-        <TextLink label="privacy page" onPress={() => router.push('/privacy')} />
-      </View>
+      <T v="fine">
+        By signing in you agree to the{' '}
+        <Text role="link" onPress={() => router.push('/terms')} className="font-semibold text-link underline">
+          terms
+        </Text>{' '}
+        and the{' '}
+        <Text role="link" onPress={() => router.push('/privacy')} className="font-semibold text-link underline">
+          privacy page
+        </Text>
+        .
+      </T>
     </Stack>
   );
 }
@@ -133,7 +139,7 @@ export function SignInLink({ token }: { token: string | undefined }) {
 
   return (
     <Gate>
-      <T v="brand">CallEnvoy</T>
+      <Brand />
       {bad ? (
         <>
           <T v="h1">This link does not work</T>

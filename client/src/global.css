@@ -138,6 +138,7 @@
   --color-info-soft: var(--info-soft);
   --color-info-ink: var(--info-ink);
   --color-scrim: var(--scrim);
+  --color-thumb: var(--thumb);
   --color-bar: var(--bar);
 
   --font-*: initial;

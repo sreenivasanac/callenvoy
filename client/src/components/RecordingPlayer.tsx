@@ -65,6 +65,7 @@ export function RecordingPlayer({ player, url }: { player: PlayerControl; url: s
         <Button
           label={p.playing ? 'Pause' : 'Play'}
           a11yLabel={p.playing ? 'Pause recording' : 'Play recording'}
+          kind="secondary"
           size="small"
           onPress={p.toggle} // not busy while buffering: Pause must still work
         />

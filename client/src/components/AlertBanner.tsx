@@ -51,8 +51,8 @@ export function AlertBanner() {
  *  Only the title is announced; the seconds in `sub` stay out of the live region. */
 function Banner({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
-    <View className="flex-row flex-wrap items-center gap-3.5 rounded-box border-2 border-attn bg-surface px-4 py-3.5">
-      <View className="size-3 flex-none animate-waits rounded-full bg-attn motion-reduce:animate-none" aria-hidden />
+    <View className="flex-row flex-wrap items-start gap-3.5 rounded-box border-2 border-attn bg-surface px-4 py-3.5 md:items-center">
+      <View className="mt-1.5 size-3 flex-none animate-waits rounded-full bg-attn motion-reduce:animate-none md:mt-0" aria-hidden />
       <View className="min-w-52 flex-1">
         <Text role="alert" className="font-display text-heading font-semibold text-ink">
           {title}

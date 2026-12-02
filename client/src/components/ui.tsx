@@ -5,7 +5,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Switch,
   Text,
   TextInput,
   View,
@@ -425,7 +424,7 @@ export function Segmented<V extends string>({
 }) {
   return (
     <Field label={label} help={help}>
-      <View role="radiogroup" aria-label={label} className={cx('flex-row gap-1 rounded-control bg-sunken p-1', error ? 'border-2 border-danger-line' : null)}>
+      <View role="radiogroup" aria-label={label} className={cx('gap-1 rounded-control bg-sunken p-1 sm:flex-row', error ? 'border-2 border-danger-line' : null)}>
         {options.map(([v, text]) => {
           const on = v === value;
           const off = disabled.includes(v);
@@ -436,7 +435,7 @@ export function Segmented<V extends string>({
               aria-checked={on}
               aria-disabled={off}
               onPress={off ? undefined : () => onChange(v)}
-              className={cx('min-h-10 flex-1 items-center justify-center rounded-inner border px-2.5 py-2 aria-disabled:opacity-50', on ? 'border-accent bg-surface' : 'border-transparent', !on && !off && 'hover:bg-surface')}
+              className={cx('min-h-10 items-center justify-center rounded-inner border px-2.5 py-2 aria-disabled:opacity-50 sm:flex-1', on ? 'border-accent bg-accent-soft' : 'border-transparent', !on && !off && 'hover:bg-surface')}
             >
               <Text className={cx('text-center font-body text-small font-semibold', on ? 'text-accent-ink' : 'text-ink-soft')}>{text}</Text>
             </Pressable>
@@ -513,9 +512,9 @@ export function Chips<V extends string>({
             role="radio"
             aria-checked={on}
             onPress={() => onChange(v)}
-            className={cx('min-h-10 justify-center rounded-control border px-3.5 py-1.5', on ? 'border-ink bg-ink' : 'border-line bg-surface hover:bg-sunken')}
+            className={cx('min-h-10 justify-center rounded-control border px-3.5 py-1.5', on ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-sunken')}
           >
-            <Text className={cx('font-body text-small font-semibold', on ? 'text-page' : 'text-ink-soft')}>{t}</Text>
+            <Text className={cx('font-body text-small font-semibold', on ? 'text-accent-ink' : 'text-ink-soft')}>{t}</Text>
           </Pressable>
         );
       })}
@@ -535,30 +534,39 @@ export function Disclosure({ title, children, open, onToggle }: { title: string;
   );
 }
 
-/** A code block with a Copy button. */
-export function CopyBlock({ code, name }: { code: string; name: string }) {
+/** A code block with a Copy button. `wrap`: the text is prose to paste (a prompt), which wraps; a command
+ *  never does. */
+export function CopyBlock({ code, name, wrap }: { code: string; name: string; wrap?: boolean }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const text = (
+    <Text className={cx('font-mono text-caption leading-normal text-ink', wrap ? 'flex-1 py-1.5' : 'whitespace-pre')} selectable>
+      {code}
+    </Text>
+  );
   return (
-    <View className="rounded-control bg-sunken py-3 pr-20 pl-3.5">
-      <Text className="font-mono text-caption leading-normal text-ink" selectable>
-        {code}
-      </Text>
-      <View className="absolute top-1.5 right-1.5">
-        <Button
-          label={copied ? 'Copied' : 'Copy'}
-          a11yLabel={`Copy ${name}`}
-          kind="secondary"
-          size="small"
-          onPress={() => {
-            Clipboard.setString(code);
-            setCopied(true);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => setCopied(false), 2000);
-          }}
-        />
-      </View>
+    // The code never wraps (a command broken at "--" reads wrong): it scrolls sideways, and the button stays in view.
+    <View className={cx('flex-row gap-2 rounded-control bg-sunken py-1.5 pr-1.5 pl-3.5', wrap ? 'items-start' : 'items-center')}>
+      {wrap ? (
+        text
+      ) : (
+        <ScrollView horizontal className="flex-1" contentContainerClassName="items-center py-1.5">
+          {text}
+        </ScrollView>
+      )}
+      <Button
+        label={copied ? 'Copied' : 'Copy'}
+        a11yLabel={`Copy ${name}`}
+        kind="secondary"
+        size="small"
+        onPress={() => {
+          Clipboard.setString(code);
+          setCopied(true);
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => setCopied(false), 2000);
+        }}
+      />
     </View>
   );
 }
@@ -598,18 +606,20 @@ export function SwitchRow({
         <Text className={cx(TEXT.body, 'font-semibold')}>{title}</Text>
         {help ? <Text className={TEXT.fine}>{help}</Text> : null}
       </View>
-      <Switch
+      <Pressable
         role="switch"
         aria-label={title}
         aria-checked={value}
-        value={value}
-        onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ false: cssColor.edge, true: cssColor.accent }}
-        thumbColor={cssColor.thumb}
-        // react-native-web: colour of the thumb when on
-        {...({ activeThumbColor: cssColor.thumb } as object)}
-      />
+        onPress={() => onChange(!value)}
+        // Space toggles a switch (React Native Web presses on Enter only, unless the role is button).
+        {...({ onKeyDown: (e: { key: string; preventDefault: () => void }) => e.key === ' ' && (e.preventDefault(), onChange(!value)) } as object)}
+        className="min-h-11 flex-none justify-center aria-disabled:opacity-50"
+      >
+        <View className={cx('h-6 w-10 justify-center rounded-full px-0.5 transition-colors duration-150', value ? 'bg-accent' : 'bg-edge')}>
+          <View className={cx('size-5 rounded-full bg-thumb transition-transform duration-150 motion-reduce:transition-none', value && 'translate-x-4')} />
+        </View>
+      </Pressable>
     </View>
   );
 }
