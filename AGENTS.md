@@ -2,13 +2,10 @@
 
 A phone-call MCP server: an AI agent asks for a call, CallEnvoy places it through Twilio and a person can watch and take over in the web console. The GitHub repository is `callenvoy`; a local checkout may still be named `holdforme`.
 
-## Layout
+## Where things are not obvious
 
-- `callenvoy/`: the service. Python 3.12, FastAPI, Pipecat. `main.py` (HTTP and the app), `mcp_server.py` (MCP tools), `bot.py` and `calls.py` (the call), `guard.py` (limits and rules), `vault.py` (protected details), `store.py` (data), `auth.py`, `oauth.py`, `signin.py`, `keys.py` (accounts and users' provider keys).
-- `client/`: the console. Expo web, TypeScript, NativeWind 5 (Tailwind 4). `dev/mock-api.mjs` is a mock API for UI work without the service.
-- `tests/`: service tests. `client/test/`: console tests.
-- `deploy/`, `docker-compose.yml`, `Dockerfile`, `docs/SELF_HOSTING.md`: self-hosting.
-- `DESIGN.md`: the console's design system. Read it before any UI change.
+- `client/dev/mock-api.mjs` is a mock API for UI work without the service.
+- `DESIGN.md` is the console's design system. Read it before any UI change.
 
 ## Commands
 
